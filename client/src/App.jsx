@@ -20,6 +20,7 @@ import ClubsModal from './ClubsModal';
 import BlogModal from './BlogModal';
 import ForumModal from './ForumModal';
 import TournamentsModal from './TournamentsModal';
+import FeedbackModal from './FeedbackModal';
 import {
   START_FEN, BOARD_THEMES, BOTS, PIECE_ICONS,
   getMaterialStats, getEvalScore, playSound, chooseBotMove,
@@ -123,6 +124,9 @@ export default function App() {
   const [showBlog, setShowBlog] = useState(false);
   const [showForum, setShowForum] = useState(false);
   const [showTournaments, setShowTournaments] = useState(false);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [unreadFeedbackCount, setUnreadFeedbackCount] = useState(0);
+  const [feedbackToast, setFeedbackToast] = useState(null);
   const [tournaments, setTournaments] = useState([]);
   const [activeTournamentId, setActiveTournamentId] = useState(null);
   const [clubsInitialView, setClubsInitialView] = useState('browse');
@@ -447,6 +451,35 @@ export default function App() {
 
   const isLandscapePhone = viewport.w > viewport.h && viewport.h < 540;
   const dynamicBoardMax = isLandscapePhone ? Math.max(240, viewport.h - 145) : 460;
+
+    useEffect(() => {
+    if (profile?.role !== 'owner') {
+      setUnreadFeedbackCount(0);
+      return;
+    }
+
+    supabase
+      .from('player_feedback')
+      .select('id', { count: 'exact', head: true })
+      .eq('is_read', false)
+      .then(({ count }) => setUnreadFeedbackCount(count || 0));
+
+    const channel = supabase
+      .channel('owner-feedback-inbox')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'player_feedback' },
+        (payload) => {
+          setUnreadFeedbackCount((c) => c + 1);
+          setFeedbackToast(payload.new);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [profile?.role]);
 
   useEffect(() => { premoveRef.current = premove; }, [premove]);
   const triggerSound = (type) => { if (soundOn) playSound(type); };
@@ -1334,6 +1367,14 @@ export default function App() {
         </div>
       )}
 
+            {isOwner && feedbackToast && (
+        <div style={{ position: 'relative', zIndex: 15, background: '#3a3525', borderBottom: '1px solid #f7c631', color: '#f7c631', padding: '8px 16px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 12, fontSize: 12, fontWeight: 800 }}>
+          <span>📬 New Feedback from {feedbackToast.sender_name}: "{String(feedbackToast.message || '').slice(0, 70)}..."</span>
+          <button onClick={() => { setFeedbackToast(null); setShowFeedback(true); }} style={{ background: '#f7c631', color: '#1f1e1b', border: 'none', borderRadius: 5, padding: '4px 10px', fontWeight: 900, fontSize: 11, cursor: 'pointer' }}>Open Inbox</button>
+          <button onClick={() => setFeedbackToast(null)} style={{ background: 'transparent', color: '#dcdad5', border: 'none', fontWeight: 700, cursor: 'pointer' }}>✕</button>
+        </div>
+      )}
+
       {user && profile?.is_banned && (
         <div style={{ position: 'relative', zIndex: 3, background: profile?.unappealable_ban ? '#7f1d1d' : '#ca3431', color: '#fff', padding: '10px 16px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 12, fontWeight: 800, fontSize: 13 }}>
           <span>
@@ -1435,6 +1476,7 @@ export default function App() {
       {showCustomPos && <CustomPositionModal themeKey={themeKey} onStartCustomGame={startCustomPositionGame} onClose={() => setShowCustomPos(false)} />}
       {showStats && <StatsModal user={user} profile={profile} onReviewSavedGame={handleOpenSavedReview} onClose={() => setShowStats(false)} />}
       {showBlog && <BlogModal user={user} profile={profile} onClose={() => setShowBlog(false)} />}
+      {showFeedback && <FeedbackModal user={user} profile={profile} onUnreadChange={(cnt) => setUnreadFeedbackCount(cnt)} onClose={() => setShowFeedback(false)} />}
       {showTournaments && <TournamentsModal socket={socket} tournaments={tournaments} user={user} profile={profile} onJoinTournament={(t) => { setTimeControl(t.timeControl); socket.emit('joinTournament', buildMatchPayload({ tournamentId: t.id, timeControl: t.timeControl })); }} onClose={() => setShowTournaments(false)} />}
       {showForum && <ForumModal user={user} profile={profile} onSelectPlayer={(p) => { setShowForum(false); setViewedPlayer({ targetUserId: p.id, fallbackProfile: p }); }} onClose={() => setShowForum(false)} />}
       {showClubs && <ClubsModal user={user} profile={profile} initialView={clubsInitialView} onSelectPlayer={(p) => { setShowClubs(false); setViewedPlayer({ targetUserId: p.id, fallbackProfile: p }); }} onClose={() => setShowClubs(false)} />}
@@ -1545,6 +1587,13 @@ export default function App() {
 
               <button onClick={() => setShowSettings(true)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: focusMode ? '#363d2e' : 'transparent', color: focusMode ? '#81b64c' : '#dcdad5', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
                 <span>⚙️</span><span>Settings{focusMode ? ' (🎯)' : ''}</span>
+              </button>
+
+                            <button onClick={() => { if (requireAuth()) { setFeedbackToast(null); setShowFeedback(true); } }} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: isOwner && unreadFeedbackCount > 0 ? '#f7c631' : '#81b64c', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span>{isOwner ? '📬' : '💡'}</span><span>{isOwner ? 'Owner Inbox' : 'Send Feedback'}</span></span>
+                {isOwner && unreadFeedbackCount > 0 && (
+                  <span style={{ background: '#f7c631', color: '#1f1e1b', fontSize: 11, fontWeight: 900, padding: '1px 7px', borderRadius: 999 }}>{unreadFeedbackCount}</span>
+                )}
               </button>
 
               <button onClick={() => { if (requireAuth()) { setReportInitialTarget(''); setShowReportModal(true); } }} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#ff6b6b', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
