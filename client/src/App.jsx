@@ -17,6 +17,7 @@ import SupportChatModal from './SupportChatModal';
 import LeaderboardModal from './LeaderboardModal';
 import SpectateModal from './SpectateModal';
 import ClubsModal from './ClubsModal';
+import BlogModal from './BlogModal';
 import {
   START_FEN, BOARD_THEMES, BOTS, PIECE_ICONS,
   getMaterialStats, getEvalScore, playSound, chooseBotMove,
@@ -117,6 +118,7 @@ export default function App() {
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [showSpectateModal, setShowSpectateModal] = useState(false);
   const [showClubs, setShowClubs] = useState(false);
+  const [showBlog, setShowBlog] = useState(false);
   const [clubsInitialView, setClubsInitialView] = useState('browse');
   const [sidebarOpen, setSidebarOpen] = useState(() => typeof window !== 'undefined' ? window.innerWidth >= 920 : true);
   const [viewport, setViewport] = useState(() => ({ w: typeof window !== 'undefined' ? window.innerWidth : 1200, h: typeof window !== 'undefined' ? window.innerHeight : 800 }));
@@ -1423,6 +1425,7 @@ export default function App() {
       )}
       {showCustomPos && <CustomPositionModal themeKey={themeKey} onStartCustomGame={startCustomPositionGame} onClose={() => setShowCustomPos(false)} />}
       {showStats && <StatsModal user={user} profile={profile} onReviewSavedGame={handleOpenSavedReview} onClose={() => setShowStats(false)} />}
+      {showBlog && <BlogModal user={user} profile={profile} onClose={() => setShowBlog(false)} />}
       {showClubs && <ClubsModal user={user} profile={profile} initialView={clubsInitialView} onSelectPlayer={(p) => { setShowClubs(false); setViewedPlayer({ targetUserId: p.id, fallbackProfile: p }); }} onClose={() => setShowClubs(false)} />}
       {showFriends && (
         <FriendsModal
@@ -1487,6 +1490,9 @@ export default function App() {
               <div>
                 <div style={{ fontSize: 10, fontWeight: 900, color: '#8b8882', letterSpacing: '0.08em', padding: '0 10px 6px' }}>SOCIAL & STATS</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                    <button onClick={() => setShowBlog(true)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#81b64c', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
+                    <span>📰</span><span>News & Blog</span>
+                  </button>
                   <button onClick={() => { if (requireAuth()) { setClubsInitialView('browse'); setShowClubs(true); } }} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#81b64c', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
                     <span>🏛️</span><span>Communities</span>
                   </button>
