@@ -21,6 +21,7 @@ import BlogModal from './BlogModal';
 import ForumModal from './ForumModal';
 import TournamentsModal from './TournamentsModal';
 import FeedbackModal from './FeedbackModal';
+import InboxModal from './InboxModal';
 import {
   START_FEN, BOARD_THEMES, BOTS, PIECE_ICONS,
   getMaterialStats, getEvalScore, playSound, chooseBotMove,
@@ -125,6 +126,8 @@ export default function App() {
   const [showForum, setShowForum] = useState(false);
   const [showTournaments, setShowTournaments] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
+  const [showInbox, setShowInbox] = useState(false);
+  const [unreadInboxCount, setUnreadInboxCount] = useState(0);
   const [unreadFeedbackCount, setUnreadFeedbackCount] = useState(0);
   const [feedbackToast, setFeedbackToast] = useState(null);
   const [tournaments, setTournaments] = useState([]);
@@ -251,6 +254,15 @@ export default function App() {
         daily_streak: 1, best_streak: 1, last_active_date: today,
       };
       await supabase.from('profiles').insert(fresh);
+      await supabase.from('player_notifications').insert({
+        recipient_id: authUser.id,
+        sender_name: 'ChessArena Team',
+        sender_role: 'system',
+        title: '♞ Welcome to ChessArena, ' + defaultName + '!',
+        body: 'Welcome to playchessarena.org! Jump into rated Bullet, Blitz, or Rapid matches, solve tactical Puzzles, join Clubs & Tournaments, or chat on the Chess Forum. Good luck and have fun!',
+        is_read: false,
+      });
+      setUnreadInboxCount(1);
       setProfile(fresh);
       profileRef.current = fresh;
     }
@@ -492,6 +504,35 @@ export default function App() {
       supabase.removeChannel(channel);
     };
   }, [profile?.role]);
+
+    useEffect(() => {
+    if (!user?.id) {
+      setUnreadInboxCount(0);
+      return;
+    }
+
+    supabase
+      .from('player_notifications')
+      .select('id', { count: 'exact', head: true })
+      .eq('recipient_id', user.id)
+      .eq('is_read', false)
+      .then(({ count }) => setUnreadInboxCount(count || 0));
+
+    const inboxChannel = supabase
+      .channel('player-inbox-' + user.id)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'player_notifications', filter: 'recipient_id=eq.' + user.id },
+        () => {
+          setUnreadInboxCount((c) => c + 1);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(inboxChannel);
+    };
+  }, [user?.id]);
 
   useEffect(() => { premoveRef.current = premove; }, [premove]);
   const triggerSound = (type) => { if (soundOn) playSound(type); };
@@ -1488,6 +1529,7 @@ export default function App() {
       {showCustomPos && <CustomPositionModal themeKey={themeKey} onStartCustomGame={startCustomPositionGame} onClose={() => setShowCustomPos(false)} />}
       {showStats && <StatsModal user={user} profile={profile} onReviewSavedGame={handleOpenSavedReview} onClose={() => setShowStats(false)} />}
       {showBlog && <BlogModal user={user} profile={profile} onClose={() => setShowBlog(false)} />}
+      {showInbox && user && <InboxModal user={user} profile={profile} onUnreadChange={(cnt) => setUnreadInboxCount(cnt)} onClose={() => setShowInbox(false)} />}
       {showFeedback && <FeedbackModal user={user} profile={profile} onUnreadChange={(cnt) => setUnreadFeedbackCount(cnt)} onClose={() => setShowFeedback(false)} />}
       {showTournaments && <TournamentsModal socket={socket} tournaments={tournaments} user={user} profile={profile} onJoinTournament={(t) => { setTimeControl(t.timeControl); socket.emit('joinTournament', buildMatchPayload({ tournamentId: t.id, timeControl: t.timeControl })); }} onClose={() => setShowTournaments(false)} />}
       {showForum && <ForumModal user={user} profile={profile} onSelectPlayer={(p) => { setShowForum(false); setViewedPlayer({ targetUserId: p.id, fallbackProfile: p }); }} onClose={() => setShowForum(false)} />}
@@ -1559,6 +1601,13 @@ export default function App() {
                 <div style={{ fontSize: 10, fontWeight: 900, color: '#8b8882', letterSpacing: '0.08em', padding: '0 10px 6px' }}>SOCIAL & STATS</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                                     <button onClick={() => setShowBlog(true)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#81b64c', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
+                                      <button onClick={() => { if (requireAuth()) setShowInbox(true); }} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: unreadInboxCount > 0 ? '#60a5fa' : '#dcdad5', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span>📨</span><span>My Inbox</span></span>
+                    {unreadInboxCount > 0 && (
+                      <span style={{ background: '#60a5fa', color: '#1f1e1b', fontSize: 11, fontWeight: 900, padding: '1px 7px', borderRadius: 999 }}>{unreadInboxCount}</span>
+                    )}
+                  </button>
+                  <button onClick={() => setShowBlog(true)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#81b64c', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
                     <span>📰</span><span>News & Blog</span>
                   </button>
                   <button onClick={() => setShowForum(true)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#60a5fa', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
