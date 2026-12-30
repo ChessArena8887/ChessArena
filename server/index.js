@@ -13,12 +13,11 @@ const io = new Server(server, {
 });
 
 const rooms = new Map();
+const finishedRooms = new Map(); // Stores ended matches briefly for instant Rematch
 const waitingQueues = { 60: [], 180: [], 600: [] };
 const lastChatBySocket = new Map();
-const chatOffensesByUser = new Map(); // tracks strike count per account
+const chatOffensesByUser = new Map();
 
-// Severe phrases & external links that get completely blocked
-// Add any specific restricted words or slurs you want to block into this array
 const BLOCKED_TERMS = [
   'kys',
   'kill yourself',
@@ -28,8 +27,6 @@ const BLOCKED_TERMS = [
 
 const LINK_PATTERN = /(https?:\/\/|www\.|\.[a-z]{2,}\/)/i;
 
-// Milder profanity / trash-talk that gets masked with ***
-// Add any words you want censored with asterisks into this array
 const MASKED_WORDS = [
   'fuck', 'fucking', 'fucker', 'shit', 'shitty', 'bitch', 'asshole',
   'bastard', 'dick', 'pussy', 'cunt', 'whore', 'slut', 'stfu', 'bullshit',
@@ -108,6 +105,16 @@ function buildPlayerMeta(payload = {}, fallbackName = 'Player') {
   };
 }
 
+function archiveRoomForRematch(roomId, room) {
+  if (!room) return;
+  finishedRooms.set(roomId, {
+    timeControl: room.timeControl,
+    players: room.players,
+    rematchOfferedBy: null,
+    expiresAt: Date.now() + 5 * 60 * 1000,
+  });
+}
+
 function createMatchRoom(roomId, whiteEntry, blackEntry, tc) {
   const chess = new Chess();
   const room = {
@@ -116,6 +123,7 @@ function createMatchRoom(roomId, whiteEntry, blackEntry, tc) {
     timeControl: tc,
     time: { w: tc, b: tc },
     chatLog: [],
+    pendingDrawFrom: null,
     players: {
       w: { socketId: whiteEntry.socket.id, ...whiteEntry.meta },
       b: { socketId: blackEntry.socket.id, ...blackEntry.meta },
@@ -161,6 +169,7 @@ function createMatchRoom(roomId, whiteEntry, blackEntry, tc) {
       });
       io.to(roomId).emit('gameOver', `Time out! ${winner === 'w' ? 'White' : 'Black'} wins!`);
       clearInterval(room.interval);
+      archiveRoomForRematch(roomId, room);
       rooms.delete(roomId);
     }
   }, 1000);
@@ -183,6 +192,7 @@ function handlePlayerForfeitOrAbort(roomId, quittingSide, reasonPrefix) {
   }
 
   clearInterval(room.interval);
+  archiveRoomForRematch(roomId, room);
   rooms.delete(roomId);
 }
 
@@ -247,6 +257,8 @@ io.on('connection', (socket) => {
     try {
       const result = room.chess.move(move);
       if (!result) return;
+      room.pendingDrawFrom = null;
+      io.to(roomId).emit('drawCleared');
       io.to(roomId).emit('boardState', room.chess.fen());
 
       if (room.chess.isGameOver()) {
@@ -260,9 +272,102 @@ io.on('connection', (socket) => {
           : 'Draw!';
         io.to(roomId).emit('gameOver', msg);
         clearInterval(room.interval);
+        archiveRoomForRematch(roomId, room);
         rooms.delete(roomId);
       }
     } catch (e) {}
+  });
+
+  // --- DRAW OFFER & RESPONSE ---
+  socket.on('offerDraw', ({ roomId }) => {
+    const room = rooms.get(roomId);
+    if (!room || room.chess.history().length === 0) return;
+    const senderSide = room.players.w.socketId === socket.id ? 'w' : room.players.b.socketId === socket.id ? 'b' : null;
+    if (!senderSide || room.pendingDrawFrom === senderSide) return;
+
+    room.pendingDrawFrom = senderSide;
+    const oppSide = senderSide === 'w' ? 'b' : 'w';
+    io.to(room.players[oppSide].socketId).emit('drawOffered', { fromSide: senderSide });
+  });
+
+  socket.on('respondDraw', ({ roomId, accept }) => {
+    const room = rooms.get(roomId);
+    if (!room || !room.pendingDrawFrom) return;
+    const responderSide = room.players.w.socketId === socket.id ? 'w' : room.players.b.socketId === socket.id ? 'b' : null;
+    if (!responderSide || responderSide === room.pendingDrawFrom) return;
+
+    room.pendingDrawFrom = null;
+    io.to(roomId).emit('drawCleared');
+
+    if (accept) {
+      io.to(roomId).emit('matchResult', {
+        winner: 'draw',
+        elos: { w: room.players.w.elo, b: room.players.b.elo },
+      });
+      io.to(roomId).emit('gameOver', 'Draw agreed by mutual consent!');
+      clearInterval(room.interval);
+      archiveRoomForRematch(roomId, room);
+      rooms.delete(roomId);
+    } else {
+      const offererSide = responderSide === 'w' ? 'b' : 'w';
+      io.to(room.players[offererSide].socketId).emit('drawDeclined');
+    }
+  });
+
+  // --- INSTANT REMATCH (SWAPS COLORS) ---
+  socket.on('requestRematch', ({ roomId }) => {
+    const archived = finishedRooms.get(roomId);
+    if (!archived) {
+      socket.emit('rematchUnavailable');
+      return;
+    }
+    const senderSide = archived.players.w.socketId === socket.id ? 'w' : archived.players.b.socketId === socket.id ? 'b' : null;
+    if (!senderSide) return;
+
+    const oppSide = senderSide === 'w' ? 'b' : 'w';
+    // If opponent already requested rematch, start immediately!
+    if (archived.rematchOfferedBy === oppSide) {
+      finishedRooms.delete(roomId);
+      const wSock = io.sockets.sockets.get(archived.players.b.socketId);
+      const bSock = io.sockets.sockets.get(archived.players.w.socketId);
+      if (wSock && bSock) {
+        const newRoomId = `rematch_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+        createMatchRoom(
+          newRoomId,
+          { socket: wSock, meta: archived.players.b },
+          { socket: bSock, meta: archived.players.w },
+          archived.timeControl
+        );
+      } else {
+        socket.emit('rematchUnavailable');
+      }
+      return;
+    }
+
+    archived.rematchOfferedBy = senderSide;
+    io.to(archived.players[oppSide].socketId).emit('rematchRequested', { fromSide: senderSide });
+  });
+
+  socket.on('acceptRematch', ({ roomId }) => {
+    const archived = finishedRooms.get(roomId);
+    if (!archived) {
+      socket.emit('rematchUnavailable');
+      return;
+    }
+    finishedRooms.delete(roomId);
+    const wSock = io.sockets.sockets.get(archived.players.b.socketId);
+    const bSock = io.sockets.sockets.get(archived.players.w.socketId);
+    if (!wSock || !bSock) {
+      socket.emit('rematchUnavailable');
+      return;
+    }
+    const newRoomId = `rematch_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+    createMatchRoom(
+      newRoomId,
+      { socket: wSock, meta: archived.players.b },
+      { socket: bSock, meta: archived.players.w },
+      archived.timeControl
+    );
   });
 
   socket.on('chatMessage', ({ roomId, text, sender, userId }) => {
@@ -289,7 +394,6 @@ io.on('connection', (socket) => {
       const nextStrikes = (chatOffensesByUser.get(accountKey) || 0) + 1;
       chatOffensesByUser.set(accountKey, nextStrikes);
 
-      // On 2nd+ offense on the same account, automatically send a report with full chat logs!
       if (nextStrikes >= 2) {
         socket.emit('autoChatReport', {
           reportedUserId: userId || playerObj?.userId || null,
@@ -339,6 +443,12 @@ io.on('connection', (socket) => {
       if (room.players.w.socketId === socket.id || room.players.b.socketId === socket.id) {
         const quittingSide = room.players.w.socketId === socket.id ? 'w' : 'b';
         handlePlayerForfeitOrAbort(rId, quittingSide, 'Opponent closed tab / disconnected (auto-resign).');
+      }
+    }
+    for (const [fId, archived] of finishedRooms.entries()) {
+      if (archived.players.w.socketId === socket.id || archived.players.b.socketId === socket.id) {
+        io.to(fId).emit('rematchUnavailable');
+        finishedRooms.delete(fId);
       }
     }
   });

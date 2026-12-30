@@ -91,6 +91,8 @@ export default function App() {
   const [focusMode, setFocusMode] = useState(false);
   const [time, setTime] = useState({ w: 180, b: 180 });
   const [status, setStatus] = useState('');
+  const [drawOfferState, setDrawOfferState] = useState(null);
+  const [rematchState, setRematchState] = useState(null);
   const [chatMessages, setChatMessages] = useState([]);
   const [chatInput, setChatInput] = useState('');
   const [opponentElo, setOpponentElo] = useState(800);
@@ -478,6 +480,8 @@ export default function App() {
       movesRef.current = [];
       setTime(initTime);
       setStatus('');
+      setDrawOfferState(null);
+      setRematchState(null);
       setScreen('game');
       triggerSound('move');
     });
@@ -527,6 +531,11 @@ export default function App() {
     });
 
     socket.on('clockUpdate', (newTime) => setTime(newTime));
+    socket.on('drawOffered', () => setDrawOfferState('received'));
+    socket.on('drawCleared', () => setDrawOfferState((prev) => (prev === 'declined' ? 'declined' : null)));
+    socket.on('drawDeclined', () => { setDrawOfferState('declined'); setTimeout(() => setDrawOfferState((prev) => (prev === 'declined' ? null : prev)), 3000); });
+    socket.on('rematchRequested', () => setRematchState('received'));
+    socket.on('rematchUnavailable', () => setRematchState('unavailable'));
 
     socket.on('chatMessage', (msg) => {
       setChatMessages((prev) => [...prev.slice(-49), msg]);
@@ -567,7 +576,7 @@ export default function App() {
 
     return () => {
       socket.off('searching'); socket.off('matchStarted'); socket.off('boardState');
-      socket.off('clockUpdate'); socket.off('chatMessage'); socket.off('matchResult');
+      socket.off('clockUpdate'); socket.off('drawOffered'); socket.off('drawCleared'); socket.off('drawDeclined'); socket.off('rematchRequested'); socket.off('rematchUnavailable'); socket.off('chatMessage'); socket.off('matchResult');
       socket.off('gameAborted'); socket.off('gameOver'); socket.off('roomFull');
     };
   }, [soundOn]);
@@ -1014,6 +1023,27 @@ export default function App() {
     if (!clean || mode !== 'online' || shadowBotMatch) return;
     socket.emit('chatMessage', { roomId, text: clean, sender: displayName });
     if (textToSend === undefined) setChatInput('');
+  };
+
+  const handleOfferDraw = () => {
+    if (mode !== 'online' || status || moves.length === 0 || drawOfferState === 'sent') return;
+    socket.emit('offerDraw', { roomId });
+    setDrawOfferState('sent');
+  };
+
+  const handleRespondDraw = (accept) => {
+    if (mode !== 'online' || status) return;
+    socket.emit('respondDraw', { roomId, accept });
+    setDrawOfferState(null);
+  };
+
+  const handleRequestRematch = () => {
+    if (mode === 'bot' && !shadowBotMatch) { startBotGame(selectedBot, false); return; }
+    if (mode === 'online' && !shadowBotMatch) { socket.emit('requestRematch', { roomId }); setRematchState('sent'); }
+  };
+
+  const handleAcceptRematch = () => {
+    if (mode === 'online' && !shadowBotMatch) { socket.emit('acceptRematch', { roomId }); }
   };
 
   const handleResign = () => {
@@ -1686,6 +1716,15 @@ export default function App() {
                       </div>
                     )}
                     <button onClick={startGameReview} style={{ width: '100%', padding: '12px 16px', background: '#3b82f6', color: '#fff', border: 'none', borderRadius: 6, fontWeight: 800, cursor: 'pointer' }}>🔍 Analyze Game</button>
+                    {((mode === 'online' && !shadowBotMatch) || (mode === 'bot' && !shadowBotMatch)) && rematchState !== 'unavailable' && (
+                      rematchState === 'received' ? (
+                        <button onClick={handleAcceptRematch} style={{ width: '100%', padding: '11px 16px', background: '#f7c631', color: '#1f1e1b', border: 'none', borderRadius: 6, fontWeight: 900, cursor: 'pointer' }}>✅ Accept Opponent's Rematch!</button>
+                      ) : (
+                        <button onClick={handleRequestRematch} disabled={rematchState === 'sent'} style={{ width: '100%', padding: '11px 16px', background: rematchState === 'sent' ? '#3d3b37' : '#302e2b', color: rematchState === 'sent' ? '#f7c631' : '#fff', border: '1px solid #81b64c', borderRadius: 6, fontWeight: 800, cursor: rematchState === 'sent' ? 'default' : 'pointer' }}>
+                          {rematchState === 'sent' ? '⏳ Rematch Offer Sent...' : '🔁 Rematch'}
+                        </button>
+                      )
+                    )}
                     <button onClick={() => { setShadowBotMatch(false); setScreen('lobby'); }} style={{ width: '100%', padding: '11px 16px', background: '#81b64c', color: '#fff', border: 'none', borderRadius: 6, fontWeight: 800, cursor: 'pointer' }}>Back to Lobby</button>
                   </div>
                 ) : (
