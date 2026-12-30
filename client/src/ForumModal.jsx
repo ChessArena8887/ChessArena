@@ -43,6 +43,7 @@ export default function ForumModal({ user, profile, onSelectPlayer, onClose }) {
   const repliesEndRef = useRef(null);
   const role = profile?.role || 'player';
   const isStaff = ['owner', 'head_of_staff', 'mod'].includes(role);
+  const isBanned = Boolean(profile?.is_banned);
   const displayName = profile?.username || user?.email?.split('@')[0] || 'Player';
   const displayAvatar = profile?.avatar_url || '♟';
 
@@ -84,7 +85,7 @@ export default function ForumModal({ user, profile, onSelectPlayer, onClose }) {
 
   const handleCreateThread = async (e) => {
     e.preventDefault();
-    if (!user || submitting) return;
+    if (!user || isBanned || submitting) return;
     setErrorMsg('');
 
     const titleCheck = await checkAndFilterCommunityText({ rawText: title, maxLen: 100, user, username: displayName, sourceLabel: 'Chess Forum' });
@@ -124,7 +125,7 @@ export default function ForumModal({ user, profile, onSelectPlayer, onClose }) {
 
   const handlePostReply = async (e) => {
     e.preventDefault();
-    if (!user || !activeThread || submitting) return;
+    if (!user || isBanned || !activeThread || submitting) return;
     setErrorMsg('');
 
     const replyCheck = await checkAndFilterCommunityText({ rawText: replyInput, maxLen: 1000, user, username: displayName, sourceLabel: 'Forum Thread: ' + activeThread.title });
@@ -211,7 +212,7 @@ export default function ForumModal({ user, profile, onSelectPlayer, onClose }) {
                 ← All Topics
               </button>
             )}
-            {view === 'list' && user && (
+            {view === 'list' && user && !isBanned && (
               <button onClick={() => { setView('new'); setErrorMsg(''); }} style={{ background: '#81b64c', border: 'none', color: '#fff', borderRadius: 6, padding: '7px 13px', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>
                 + New Post / Ask Help
               </button>
@@ -357,18 +358,24 @@ export default function ForumModal({ user, profile, onSelectPlayer, onClose }) {
             </div>
 
             {user && (
-              <form onSubmit={handlePostReply} style={{ padding: 12, background: '#1f1e1b', borderTop: '1px solid #383632', display: 'flex', gap: 8 }}>
-                <input
-                  value={replyInput}
-                  onChange={(e) => setReplyInput(e.target.value)}
-                  maxLength={1000}
-                  placeholder="Write a helpful reply..."
-                  style={{ flex: 1, padding: '9px 12px', borderRadius: 6, background: '#262522', border: '1px solid #45423d', color: '#fff', fontSize: 13 }}
-                />
-                <button type="submit" disabled={submitting} style={{ background: '#81b64c', color: '#fff', border: 'none', borderRadius: 6, padding: '9px 16px', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>
-                  Reply
-                </button>
-              </form>
+              isBanned ? (
+                <div style={{ padding: 12, background: '#3b2424', borderTop: '1px solid #ca3431', color: '#ff6b6b', fontSize: 12, fontWeight: 800, textAlign: 'center' }}>
+                  🔨 Your account is suspended — you cannot post or reply in the Chess Forum.
+                </div>
+              ) : (
+                <form onSubmit={handlePostReply} style={{ padding: 12, background: '#1f1e1b', borderTop: '1px solid #383632', display: 'flex', gap: 8 }}>
+                  <input
+                    value={replyInput}
+                    onChange={(e) => setReplyInput(e.target.value)}
+                    maxLength={1000}
+                    placeholder="Write a helpful reply..."
+                    style={{ flex: 1, padding: '9px 12px', borderRadius: 6, background: '#262522', border: '1px solid #45423d', color: '#fff', fontSize: 13 }}
+                  />
+                  <button type="submit" disabled={submitting} style={{ background: '#81b64c', color: '#fff', border: 'none', borderRadius: 6, padding: '9px 16px', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>
+                    Reply
+                  </button>
+                </form>
+              )
             )}
           </div>
         ) : (
