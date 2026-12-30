@@ -19,6 +19,7 @@ import SpectateModal from './SpectateModal';
 import ClubsModal from './ClubsModal';
 import BlogModal from './BlogModal';
 import ForumModal from './ForumModal';
+import TournamentsModal from './TournamentsModal';
 import {
   START_FEN, BOARD_THEMES, BOTS, PIECE_ICONS,
   getMaterialStats, getEvalScore, playSound, chooseBotMove,
@@ -121,6 +122,9 @@ export default function App() {
   const [showClubs, setShowClubs] = useState(false);
   const [showBlog, setShowBlog] = useState(false);
   const [showForum, setShowForum] = useState(false);
+  const [showTournaments, setShowTournaments] = useState(false);
+  const [tournaments, setTournaments] = useState([]);
+  const [activeTournamentId, setActiveTournamentId] = useState(null);
   const [clubsInitialView, setClubsInitialView] = useState('browse');
   const [sidebarOpen, setSidebarOpen] = useState(() => typeof window !== 'undefined' ? window.innerWidth >= 920 : true);
   const [viewport, setViewport] = useState(() => ({ w: typeof window !== 'undefined' ? window.innerWidth : 1200, h: typeof window !== 'undefined' ? window.innerHeight : 800 }));
@@ -474,6 +478,7 @@ export default function App() {
   useEffect(() => {
     socket.on('searching', () => setScreen('searching'));
     socket.on('liveGamesList', (list) => setLiveGames(list || []));
+    socket.on('tournamentsList', (list) => setTournaments(list || []));
     socket.on('spectatorCount', (cnt) => setSpectatorCount(cnt || 0));
     socket.on('spectateError', (msg) => alert(msg));
     socket.on('spectateStarted', ({ roomId: rId, fen: curFen, history, time: curTime, white, black, spectators }) => {
@@ -519,7 +524,9 @@ export default function App() {
       setScreen('game');
     });
 
-    socket.on('matchStarted', ({ roomId: rId, color: assignedColor, fen: startFen, time: initTime, opponentElo: oppRating, opponentProfile: oppProf }) => {
+    socket.on('matchStarted', ({ roomId: rId, tournamentId: tId, color: assignedColor, fen: startFen, time: initTime, opponentElo: oppRating, opponentProfile: oppProf }) => {
+      setShowTournaments(false);
+      setActiveTournamentId(tId || null);
       onlineGameRef.current = new Chess();
       ratingAppliedRef.current = false;
       moveTimestampsRef.current = [];
@@ -668,7 +675,7 @@ export default function App() {
     socket.on('roomFull', () => { setScreen('lobby'); alert('Room is full!'); });
 
     return () => {
-      socket.off('searching'); socket.off('liveGamesList'); socket.off('spectatorCount'); socket.off('spectateError'); socket.off('spectateStarted'); socket.off('matchStarted'); socket.off('boardState');
+      socket.off('searching'); socket.off('liveGamesList'); socket.off('tournamentsList'); socket.off('spectatorCount'); socket.off('spectateError'); socket.off('spectateStarted'); socket.off('matchStarted'); socket.off('boardState');
       socket.off('clockUpdate'); socket.off('drawOffered'); socket.off('drawCleared'); socket.off('drawDeclined'); socket.off('rematchRequested'); socket.off('rematchUnavailable'); socket.off('chatMessage'); socket.off('matchResult');
       socket.off('gameAborted'); socket.off('gameOver'); socket.off('roomFull');
     };
@@ -1428,6 +1435,7 @@ export default function App() {
       {showCustomPos && <CustomPositionModal themeKey={themeKey} onStartCustomGame={startCustomPositionGame} onClose={() => setShowCustomPos(false)} />}
       {showStats && <StatsModal user={user} profile={profile} onReviewSavedGame={handleOpenSavedReview} onClose={() => setShowStats(false)} />}
       {showBlog && <BlogModal user={user} profile={profile} onClose={() => setShowBlog(false)} />}
+      {showTournaments && <TournamentsModal socket={socket} tournaments={tournaments} user={user} profile={profile} onJoinTournament={(t) => { setTimeControl(t.timeControl); socket.emit('joinTournament', buildMatchPayload({ tournamentId: t.id, timeControl: t.timeControl })); }} onClose={() => setShowTournaments(false)} />}
       {showForum && <ForumModal user={user} profile={profile} onSelectPlayer={(p) => { setShowForum(false); setViewedPlayer({ targetUserId: p.id, fallbackProfile: p }); }} onClose={() => setShowForum(false)} />}
       {showClubs && <ClubsModal user={user} profile={profile} initialView={clubsInitialView} onSelectPlayer={(p) => { setShowClubs(false); setViewedPlayer({ targetUserId: p.id, fallbackProfile: p }); }} onClose={() => setShowClubs(false)} />}
       {showFriends && (
@@ -1470,6 +1478,9 @@ export default function App() {
                   </button>
                   <button onClick={() => setShowLeaderboard(true)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#f7c631', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
                     <span>🏆</span><span>Leaderboard</span>
+                  </button>
+                  <button onClick={() => { if (requireAuth()) setShowTournaments(true); }} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#f7c631', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
+                    <span>🏟️</span><span>Tournaments</span>
                   </button>
                 </div>
               </div>
@@ -1896,7 +1907,8 @@ export default function App() {
                         </button>
                       )
                     )}
-                    <button onClick={() => { setShadowBotMatch(false); setScreen('lobby'); }} style={{ width: '100%', padding: '11px 16px', background: '#81b64c', color: '#fff', border: 'none', borderRadius: 6, fontWeight: 800, cursor: 'pointer' }}>Back to Lobby</button>
+                    {activeTournamentId && <button onClick={() => { setShadowBotMatch(false); setScreen('lobby'); setShowTournaments(true); }} style={{ width: '100%', padding: '11px 16px', background: '#f7c631', color: '#1f1e1b', border: 'none', borderRadius: 6, fontWeight: 900, cursor: 'pointer' }}>🏟️ Back to Arena Standings</button>}
+                    <button onClick={() => { setActiveTournamentId(null); setShadowBotMatch(false); setScreen('lobby'); }} style={{ width: '100%', padding: '11px 16px', background: '#81b64c', color: '#fff', border: 'none', borderRadius: 6, fontWeight: 800, cursor: 'pointer' }}>Back to Lobby</button>
                   </div>
                 ) : (
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
