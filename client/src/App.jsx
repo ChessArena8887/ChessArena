@@ -1728,9 +1728,26 @@ export default function App() {
                     <button onClick={() => { setShadowBotMatch(false); setScreen('lobby'); }} style={{ width: '100%', padding: '11px 16px', background: '#81b64c', color: '#fff', border: 'none', borderRadius: 6, fontWeight: 800, cursor: 'pointer' }}>Back to Lobby</button>
                   </div>
                 ) : (
-                  <button onClick={handleResign} style={{ width: '100%', padding: '10px 16px', background: moves.length === 0 ? '#302e2b' : '#3b2424', color: moves.length === 0 ? '#dcdad5' : '#ff6b6b', border: `1px solid ${moves.length === 0 ? '#45423d' : '#ca3431'}`, borderRadius: 6, fontWeight: 800, cursor: 'pointer' }}>
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    {mode === 'online' && !shadowBotMatch && moves.length > 0 && (
+                      drawOfferState === 'received' ? (
+                        <div style={{ background: '#2d2b27', border: '1px solid #f7c631', borderRadius: 6, padding: 8, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                          <span style={{ fontSize: 12, fontWeight: 800, color: '#f7c631' }}>½ Opponent offers a draw</span>
+                          <div style={{ display: 'flex', gap: 5 }}>
+                            <button onClick={() => handleRespondDraw(true)} style={{ background: '#81b64c', color: '#fff', border: 'none', borderRadius: 5, padding: '5px 9px', fontSize: 11, fontWeight: 800, cursor: 'pointer' }}>Accept</button>
+                            <button onClick={() => handleRespondDraw(false)} style={{ background: '#ca3431', color: '#fff', border: 'none', borderRadius: 5, padding: '5px 9px', fontSize: 11, fontWeight: 800, cursor: 'pointer' }}>Decline</button>
+                          </div>
+                        </div>
+                      ) : (
+                        <button onClick={handleOfferDraw} disabled={drawOfferState === 'sent'} style={{ width: '100%', padding: '9px 14px', background: '#302e2b', color: drawOfferState === 'sent' ? '#f7c631' : drawOfferState === 'declined' ? '#ff6b6b' : '#dcdad5', border: '1px solid #45423d', borderRadius: 6, fontWeight: 800, fontSize: 13, cursor: drawOfferState === 'sent' ? 'default' : 'pointer' }}>
+                          {drawOfferState === 'sent' ? '⏳ Draw Offer Sent...' : drawOfferState === 'declined' ? '✕ Draw Offer Declined' : '½ Offer Draw'}
+                        </button>
+                      )
+                    )}
+                    <button onClick={handleResign} style={{ width: '100%', padding: '10px 16px', background: moves.length === 0 ? '#302e2b' : '#3b2424', color: moves.length === 0 ? '#dcdad5' : '#ff6b6b', border: `1px solid ${moves.length === 0 ? '#45423d' : '#ca3431'}`, borderRadius: 6, fontWeight: 800, cursor: 'pointer' }}>
                     {moves.length === 0 ? '🚫 Abort Game (No Rating Change)' : '🏳️ Resign Match'}
                   </button>
+                  </div>
                 )}
               </div>
             </div>
