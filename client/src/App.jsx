@@ -1366,7 +1366,7 @@ export default function App() {
                 <span style={{ fontSize: 15, lineHeight: 1 }}>{playerFlag}</span>
                 {renderRoleTag()}
               </div>
-              <span title={Daily Streak: d (Best: d)} style={{ background: '#262522', color: '#f7c631', fontFamily: 'monospace', fontWeight: 800, fontSize: 12, padding: '2px 7px', borderRadius: 5 }}>🔥 {dailyStreak}d</span>
+              <span title={"Daily Streak: " + dailyStreak + "d (Best: " + bestStreak + "d)"} style={{ background: '#262522', color: '#f7c631', fontFamily: 'monospace', fontWeight: 800, fontSize: 12, padding: '2px 7px', borderRadius: 5 }}>🔥 {dailyStreak}d</span>
               <span onClick={() => setShowStats(true)} style={{ background: '#262522', color: '#81b64c', fontFamily: 'monospace', fontWeight: 800, fontSize: 12, padding: '2px 7px', borderRadius: 5, cursor: 'pointer' }}>{activeTcRating} Elo</span>
               <button onClick={async () => { await supabase.auth.signOut(); setUser(null); setScreen('lobby'); setAuthModalTab('signup'); }} style={{ background: '#262522', color: '#bab8b2', border: 'none', borderRadius: 5, padding: '4px 8px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Log Out</button>
             </div>
