@@ -1488,7 +1488,7 @@ export default function App() {
                     display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8,
                     background: isOwner ? '#3a3525' : isHeadOfStaff ? '#2d2538' : '#25313c',
                     color: isOwner ? '#f7c631' : isHeadOfStaff ? '#c084fc' : '#60a5fa',
-                    border: 1px solid ,
+                    border: '1px solid ' + (isOwner ? '#f7c631' : isHeadOfStaff ? '#a855f7' : '#3b82f6'),
                     fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left',
                   }}
                 >
