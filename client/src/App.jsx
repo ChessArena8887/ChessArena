@@ -117,7 +117,7 @@ export default function App() {
     daily_streak: 1, best_streak: 1, last_active_date: '',
   });
   const [eloChange, setEloChange] = useState(null);
-  const [authModalTab, setAuthModalTab] = useState('signup');
+  const [authModalTab, setAuthModalTab] = useState(null);
   const [banLogoutPopup, setBanLogoutPopup] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
   const [showSupportChat, setShowSupportChat] = useState(false);
@@ -1571,7 +1571,7 @@ export default function App() {
           </div>
         </div>
       )}
-      {authModalTab && !user && <AuthModal initialTab={authModalTab} onClose={() => { if (userRef.current) setAuthModalTab(null); }} />}
+      {authModalTab && <AuthModal initialTab={authModalTab} onClose={() => setAuthModalTab(null)} />}
       {showLearn && <LearnModal themeKey={themeKey} soundOn={soundOn} onClose={() => setShowLearn(false)} />}
       {showPuzzles && <PuzzlesModal themeKey={themeKey} soundOn={soundOn} onClose={() => setShowPuzzles(false)} />}
       {showStaffPanel && isStaff && <StaffModal user={user} profile={profile} onClose={() => setShowStaffPanel(false)} />}
