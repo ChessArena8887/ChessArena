@@ -110,7 +110,7 @@ export default function App() {
     daily_streak: 1, best_streak: 1, last_active_date: '',
   });
   const [eloChange, setEloChange] = useState(null);
-  const [authModalTab, setAuthModalTab] = useState(null);
+  const [authModalTab, setAuthModalTab] = useState('signup');
   const [showSettings, setShowSettings] = useState(false);
   const [showSupportChat, setShowSupportChat] = useState(false);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
@@ -1381,7 +1381,7 @@ export default function App() {
               </div>
               <span title={`Daily Streak: ${dailyStreak}d (Best: ${bestStreak}d)`} style={{ background: '#262522', color: '#f7c631', fontFamily: 'monospace', fontWeight: 800, fontSize: 12, padding: '2px 7px', borderRadius: 5 }}>🔥 {dailyStreak}d</span>
               <span onClick={() => setShowStats(true)} style={{ background: '#262522', color: '#81b64c', fontFamily: 'monospace', fontWeight: 800, fontSize: 12, padding: '2px 7px', borderRadius: 5, cursor: 'pointer' }}>{activeTcRating} Elo</span>
-              <button onClick={async () => { await supabase.auth.signOut(); setUser(null); setScreen('lobby'); }} style={{ background: '#262522', color: '#bab8b2', border: 'none', borderRadius: 5, padding: '4px 8px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Log Out</button>
+              <button onClick={async () => { await supabase.auth.signOut(); setUser(null); setScreen('lobby'); setAuthModalTab('signup'); }} style={{ background: '#262522', color: '#bab8b2', border: 'none', borderRadius: 5, padding: '4px 8px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Log Out</button>
             </div>
           ) : (
             <div style={{ display: 'flex', gap: 6 }}>
@@ -1392,7 +1392,7 @@ export default function App() {
         </div>
       </header>
 
-      {authModalTab && <AuthModal initialTab={authModalTab} onClose={() => setAuthModalTab(null)} />}
+      {authModalTab && !user && <AuthModal initialTab={authModalTab} onClose={() => { if (userRef.current) setAuthModalTab(null); }} />}
       {showPuzzles && <PuzzlesModal themeKey={themeKey} soundOn={soundOn} onClose={() => setShowPuzzles(false)} />}
       {showStaffPanel && isStaff && <StaffModal user={user} profile={profile} onClose={() => setShowStaffPanel(false)} />}
       {showAppealModal && user && <AppealModal user={user} profile={profile} onClose={() => setShowAppealModal(false)} />}
