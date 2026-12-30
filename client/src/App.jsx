@@ -545,6 +545,22 @@ export default function App() {
       }, 30);
     });
 
+    socket.on('autoChatReport', async ({ reportedUserId, reportedUsername, category, strikeCount, chatLogs }) => {
+      const { error } = await supabase.from('player_reports').insert({
+        reporter_id: reportedUserId || userRef.current?.id || null,
+        reporter_name: '🤖 Automated Chat Filter',
+        reported_user_id: reportedUserId || userRef.current?.id || null,
+        reported_username: reportedUsername || 'Player',
+        category: ` ( offenses)`,
+        details: `Automated Chat Filter Report ( offenses detected on this account).
+
+--- MATCH CHAT LOGS ---
+`,
+        status: 'pending',
+      });
+      if (error) console.error('AutoChatReport insert error:', error);
+    });
+
     socket.on('matchResult', ({ winner, elos }) => {
       const myCol = colorRef.current;
       const oppElo = elos ? (myCol === 'w' ? elos.b : elos.w) : opponentEloRef.current;
@@ -1021,7 +1037,7 @@ export default function App() {
   const sendChatMessage = (textToSend) => {
     const clean = (textToSend ?? chatInput).trim();
     if (!clean || mode !== 'online' || shadowBotMatch) return;
-    socket.emit('chatMessage', { roomId, text: clean, sender: displayName });
+    socket.emit('chatMessage', { roomId, text: clean, sender: displayName, userId: user?.id || null });
     if (textToSend === undefined) setChatInput('');
   };
 
