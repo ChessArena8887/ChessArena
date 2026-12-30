@@ -1,4 +1,3 @@
-Set-Content -Path "client/src/LeaderboardModal.jsx" -Value @'
 import { useState, useEffect } from 'react';
 import { supabase } from './supabase';
 
@@ -53,41 +52,19 @@ export default function LeaderboardModal({ currentUser, onSelectPlayer, onClose 
   const myIndex = currentUser ? players.findIndex((p) => p.id === currentUser.id) : -1;
 
   return (
-    <div
-      onClick={onClose}
-      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.78)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 62, padding: 16 }}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{ background: '#262522', border: '1px solid #45423d', borderRadius: 12, width: '100%', maxWidth: 620, maxHeight: '88vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', color: '#fff', boxShadow: '0 20px 50px rgba(0,0,0,0.65)' }}
-      >
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.78)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 62, padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: '#262522', border: '1px solid #45423d', borderRadius: 12, width: '100%', maxWidth: 620, maxHeight: '88vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', color: '#fff', boxShadow: '0 20px 50px rgba(0,0,0,0.65)' }}>
         <div style={{ padding: '16px 20px', borderBottom: '1px solid #383632', background: '#1f1e1b', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>🏆 Global Leaderboard</h2>
-            <div style={{ fontSize: 12, color: '#9b9892', marginTop: 2 }}>
-              Top 50 ChessArena players • Click any player to view profile
-            </div>
+            <div style={{ fontSize: 12, color: '#9b9892', marginTop: 2 }}>Top 50 ChessArena players • Click any player to view profile</div>
           </div>
           <button onClick={onClose} style={{ background: '#302e2b', border: '1px solid #45423d', color: '#dcdad5', borderRadius: 6, padding: '5px 10px', fontWeight: 700, cursor: 'pointer' }}>✕</button>
         </div>
 
         <div style={{ display: 'flex', gap: 6, padding: '12px 16px', background: '#22211e', borderBottom: '1px solid #383632' }}>
           {TABS.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setActiveTab(t.id)}
-              style={{
-                flex: 1,
-                padding: '9px 6px',
-                borderRadius: 8,
-                border: activeTab === t.id ? '2px solid #81b64c' : '1px solid #45423d',
-                background: activeTab === t.id ? '#363d2e' : '#302e2b',
-                color: '#fff',
-                fontWeight: 800,
-                fontSize: 12,
-                cursor: 'pointer',
-              }}
-            >
+            <button key={t.id} onClick={() => setActiveTab(t.id)} style={{ flex: 1, padding: '9px 6px', borderRadius: 8, border: activeTab === t.id ? '2px solid #81b64c' : '1px solid #45423d', background: activeTab === t.id ? '#363d2e' : '#302e2b', color: '#fff', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>
               {t.label}
             </button>
           ))}
@@ -113,45 +90,22 @@ export default function LeaderboardModal({ currentUser, onSelectPlayer, onClose 
             const totalGames = (p.wins || 0) + (p.losses || 0) + (p.draws || 0);
 
             return (
-              <div
-                key={p.id}
-                onClick={() => onSelectPlayer && onSelectPlayer(p)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 10,
-                  padding: '9px 12px',
-                  borderRadius: 8,
-                  background: isMe ? '#363d2e' : idx < 3 ? '#2d2b27' : '#302e2b',
-                  border: isMe ? '1.5px solid #81b64c' : idx === 0 ? '1px solid #f7c631' : '1px solid #383632',
-                  cursor: 'pointer',
-                }}
-              >
+              <div key={p.id} onClick={() => onSelectPlayer && onSelectPlayer(p)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '9px 12px', borderRadius: 8, background: isMe ? '#363d2e' : idx < 3 ? '#2d2b27' : '#302e2b', border: isMe ? '1.5px solid #81b64c' : idx === 0 ? '1px solid #f7c631' : '1px solid #383632', cursor: 'pointer' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                  <div style={{ width: 32, textAlign: 'center', fontWeight: 900, fontSize: idx < 3 ? 18 : 13, color: idx === 0 ? '#f7c631' : idx < 3 ? '#fff' : '#9b9892', fontFamily: 'monospace' }}>
-                    {rankMedal(idx)}
-                  </div>
-
+                  <div style={{ width: 32, textAlign: 'center', fontWeight: 900, fontSize: idx < 3 ? 18 : 13, color: idx === 0 ? '#f7c631' : idx < 3 ? '#fff' : '#9b9892', fontFamily: 'monospace' }}>{rankMedal(idx)}</div>
                   <div style={{ width: 32, height: 32, borderRadius: 6, background: '#81b64c', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, overflow: 'hidden', flexShrink: 0 }}>
                     {isImg ? <img src={avatar} alt={p.username} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : avatar}
                   </div>
-
                   <div style={{ minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
-                      <span style={{ fontWeight: 800, fontSize: 14, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {p.username || 'Player'}
-                      </span>
+                      <span style={{ fontWeight: 800, fontSize: 14, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.username || 'Player'}</span>
                       <span style={{ fontSize: 14 }}>{p.country || '🇺🇸'}</span>
                       {roleTag(p.role)}
                       {isMe && <span style={{ fontSize: 10, fontWeight: 900, color: '#81b64c' }}>(YOU)</span>}
                     </div>
-                    <div style={{ fontSize: 11, color: '#9b9892' }}>
-                      {p.wins || 0}W / {p.losses || 0}L / {p.draws || 0}D ({totalGames} games)
-                    </div>
+                    <div style={{ fontSize: 11, color: '#9b9892' }}>{p.wins || 0}W / {p.losses || 0}L / {p.draws || 0}D ({totalGames} games)</div>
                   </div>
                 </div>
-
                 <div style={{ background: '#1f1e1b', border: '1px solid #45423d', padding: '5px 10px', borderRadius: 6, fontFamily: 'monospace', fontWeight: 900, fontSize: 13, color: idx === 0 ? '#f7c631' : '#81b64c', flexShrink: 0 }}>
                   {scoreVal} {tabInfo.suffix}
                 </div>
@@ -163,4 +117,3 @@ export default function LeaderboardModal({ currentUser, onSelectPlayer, onClose 
     </div>
   );
 }
-'@
