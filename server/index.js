@@ -188,6 +188,18 @@ io.on('connection', (socket) => {
     } catch (e) {}
   });
 
+  socket.on('chatMessage', ({ roomId, text, sender }) => {
+    const room = rooms.get(roomId);
+    if (!room) return;
+    const cleanText = String(text || '').trim().slice(0, 180);
+    if (!cleanText) return;
+    io.to(roomId).emit('chatMessage', {
+      sender: String(sender || 'Player').slice(0, 24),
+      text: cleanText,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    });
+  });
+
   socket.on('abortGame', ({ roomId }) => {
     const room = rooms.get(roomId);
     if (!room) return;

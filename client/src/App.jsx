@@ -90,6 +90,8 @@ export default function App() {
   const [focusMode, setFocusMode] = useState(false);
   const [time, setTime] = useState({ w: 180, b: 180 });
   const [status, setStatus] = useState('');
+  const [chatMessages, setChatMessages] = useState([]);
+  const [chatInput, setChatInput] = useState('');
   const [opponentElo, setOpponentElo] = useState(800);
   const [opponentProfile, setOpponentProfile] = useState(null);
 
@@ -131,6 +133,7 @@ export default function App() {
   const onlineGameRef = useRef(new Chess());
   const premoveRef = useRef(null);
   const moveListEndRef = useRef(null);
+  const chatEndRef = useRef(null);
   const ratingAppliedRef = useRef(false);
   const moveTimestampsRef = useRef([]);
   const lastTurnStartRef = useRef(Date.now());
@@ -409,7 +412,10 @@ export default function App() {
   const triggerSound = (type) => { if (soundOn) playSound(type); };
   const clearSelection = () => { setSelectedSquare(''); setOptionSquares({}); };
 
-  useEffect(() => { const el = moveListEndRef.current?.parentElement; if (el) el.scrollTop = el.scrollHeight; }, [moves]);
+  useEffect(() => {
+    const el = moveListEndRef.current?.parentElement;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [moves]);
 
   useEffect(() => {
     if (!analyzeMode) return;
@@ -440,6 +446,8 @@ export default function App() {
       setShadowBotMatch(false);
       shadowBotMatchRef.current = false;
       setEloChange(null);
+      setChatMessages([]);
+      setChatInput('');
       clearSelection();
       setPremove(null);
       setAnalyzeMode(false);
@@ -518,6 +526,14 @@ export default function App() {
 
     socket.on('clockUpdate', (newTime) => setTime(newTime));
 
+    socket.on('chatMessage', (msg) => {
+      setChatMessages((prev) => [...prev.slice(-49), msg]);
+      setTimeout(() => {
+        const box = chatEndRef.current?.parentElement;
+        if (box) box.scrollTop = box.scrollHeight;
+      }, 30);
+    });
+
     socket.on('matchResult', ({ winner, elos }) => {
       const myCol = colorRef.current;
       const oppElo = elos ? (myCol === 'w' ? elos.b : elos.w) : opponentEloRef.current;
@@ -549,8 +565,8 @@ export default function App() {
 
     return () => {
       socket.off('searching'); socket.off('matchStarted'); socket.off('boardState');
-      socket.off('clockUpdate'); socket.off('matchResult'); socket.off('gameAborted');
-      socket.off('gameOver'); socket.off('roomFull');
+      socket.off('clockUpdate'); socket.off('chatMessage'); socket.off('matchResult');
+      socket.off('gameAborted'); socket.off('gameOver'); socket.off('roomFull');
     };
   }, [soundOn]);
 
@@ -989,6 +1005,13 @@ export default function App() {
       return true;
     }
     return executeMove(sourceSquare, targetSquare);
+  };
+
+  const sendChatMessage = (textToSend) => {
+    const clean = (textToSend ?? chatInput).trim();
+    if (!clean || mode !== 'online' || shadowBotMatch) return;
+    socket.emit('chatMessage', { roomId, text: clean, sender: displayName });
+    if (textToSend === undefined) setChatInput('');
   };
 
   const handleResign = () => {
@@ -1554,9 +1577,9 @@ export default function App() {
                   </div>
                 )}
 
-                <div style={{ maxHeight: analyzeMode ? 210 : 330, overflowY: 'auto', padding: '8px 0' }}>
+                <div style={{ maxHeight: analyzeMode ? 210 : 215, overflowY: 'auto', padding: '8px 0' }}>
                   {movePairs.length === 0 ? (
-                    <div style={{ padding: 24, textAlign: 'center', color: '#9b9892', fontSize: 14 }}>Make the first move to start notation.</div>
+                    <div style={{ padding: 20, textAlign: 'center', color: '#9b9892', fontSize: 14 }}>Make the first move to start notation.</div>
                   ) : movePairs.map((pair, idx) => (
                     <div key={pair.num} style={{ display: 'grid', gridTemplateColumns: '42px 1fr 1fr', padding: '4px 14px', background: idx % 2 === 0 ? '#2b2926' : 'transparent', fontSize: 13, fontFamily: 'monospace', alignItems: 'center' }}>
                       <span style={{ color: '#8b8882' }}>{pair.num}.</span>
@@ -1573,6 +1596,67 @@ export default function App() {
                   <div ref={moveListEndRef} />
                 </div>
               </div>
+
+              {mode === 'online' && !analyzeMode && (
+                <div style={{ borderTop: '1px solid #383632', background: '#1f1e1b', padding: '10px 14px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                    <span style={{ fontSize: 12, fontWeight: 800, color: '#dcdad5' }}>💬 Match Chat</span>
+                    {focusMode && <span style={{ fontSize: 11, color: '#81b64c', fontWeight: 700 }}>🎯 Muted (Focus Mode)</span>}
+                  </div>
+
+                  {focusMode ? (
+                    <div style={{ fontSize: 11, color: '#9b9892', padding: '4px 0' }}>
+                      Chat is hidden while Focus Mode is ON.
+                    </div>
+                  ) : (
+                    <>
+                      <div style={{ maxHeight: 95, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 8, fontSize: 12 }}>
+                        {chatMessages.length === 0 ? (
+                          <span style={{ color: '#8b8882', fontSize: 11 }}>Say good luck or GG to your opponent!</span>
+                        ) : chatMessages.map((m, idx) => (
+                          <div key={idx} style={{ lineHeight: 1.35 }}>
+                            <strong style={{ color: m.sender === displayName ? '#81b64c' : '#f7c631' }}>{m.sender}:</strong>{' '}
+                            <span style={{ color: '#eae8e3' }}>{m.text}</span>
+                          </div>
+                        ))}
+                        <div ref={chatEndRef} />
+                      </div>
+
+                      <div style={{ display: 'flex', gap: 4, marginBottom: 6 }}>
+                        {['👋 GLHF!', '🤔 Nice move!', '🤝 GG!'].map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => sendChatMessage(preset)}
+                            style={{ flex: 1, background: '#2b2926', color: '#dcdad5', border: '1px solid #3d3b37', borderRadius: 5, padding: '4px 0', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
+                          >
+                            {preset}
+                          </button>
+                        ))}
+                      </div>
+
+                      <form
+                        onSubmit={(e) => { e.preventDefault(); sendChatMessage(); }}
+                        style={{ display: 'flex', gap: 6 }}
+                      >
+                        <input
+                          value={chatInput}
+                          onChange={(e) => setChatInput(e.target.value)}
+                          maxLength={180}
+                          placeholder="Send a message..."
+                          style={{ flex: 1, padding: '6px 9px', borderRadius: 6, background: '#262522', border: '1px solid #45423d', color: '#fff', fontSize: 12 }}
+                        />
+                        <button
+                          type="submit"
+                          style={{ background: '#81b64c', color: '#fff', border: 'none', borderRadius: 6, padding: '6px 11px', fontSize: 12, fontWeight: 800, cursor: 'pointer' }}
+                        >
+                          Send
+                        </button>
+                      </form>
+                    </>
+                  )}
+                </div>
+              )}
 
               <div style={{ padding: 16, borderTop: '1px solid #383632', background: '#21201d' }}>
                 {analyzeMode ? (
