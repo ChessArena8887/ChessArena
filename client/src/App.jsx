@@ -1433,7 +1433,7 @@ export default function App() {
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 18, marginTop: 2 }}>
       <span style={{ fontSize: 15, letterSpacing: '-1px', color: '#dcdad5' }}>{capturedBy[side].join('')}</span>
       {advantage[side] && (
-        <span style={{ fontSize: 12, fontWeight: 800, color: '#81b64c', background: '#302e2b', padding: '1px 6px', borderRadius: 4 }}>
+        <span style={{ fontSize: 12, fontWeight: 800, color: '#81b64c', background: '#2a2825', padding: '1px 6px', borderRadius: 4 }}>
           {advantage[side]}
         </span>
       )}
@@ -1441,7 +1441,7 @@ export default function App() {
   );
 
   return (
-    <div style={{ minHeight: '100vh', width: '100%', background: '#302e2b', color: '#fff', fontFamily: 'system-ui, sans-serif', display: 'flex', flexDirection: 'column', position: 'relative', overflowX: 'hidden' }}>
+    <div style={{ minHeight: '100vh', width: '100%', background: '#161512', color: '#e6e6e6', fontFamily: '"Inter", system-ui, -apple-system, sans-serif', display: 'flex', flexDirection: 'column', position: 'relative', overflowX: 'hidden' }}>
       <style>{`
         @keyframes lobbyFloatDrift {
           0%, 100% { transform: translateY(0px) rotate(var(--rot, 0deg)) scale(1); }
@@ -1449,20 +1449,7 @@ export default function App() {
         }
       `}</style>
 
-      {screen !== 'game' && (
-        <div aria-hidden="true" style={{ position: 'fixed', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 0 }}>
-          {LOBBY_FLOATING_PIECES.map((p, i) => (
-            <span
-              key={i}
-              style={{
-                position: 'absolute', top: p.top, left: p.left, fontSize: p.size,
-                color: '#81b64c', opacity: 0.14, filter: 'drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45))',
-                '--rot': `${p.rot}deg`, animation: `lobbyFloatDrift ${p.dur}s ease-in-out ${p.delay}s infinite`, userSelect: 'none',
-              }}
-            >
-              {p.char}
-            </span>
-          ))}
+      
         </div>
       )}
 
@@ -1487,12 +1474,12 @@ export default function App() {
         </div>
       )}
 
-      <header style={{ position: 'relative', zIndex: 12, background: '#262522', padding: '10px 18px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderBottom: '1px solid #1e1d1a' }}>
+      <header style={{ position: 'relative', zIndex: 12, background: '#21201d', padding: '10px 18px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderBottom: '1px solid #1e1d1a' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <button
             onClick={() => setSidebarOpen((o) => !o)}
             title={sidebarOpen ? 'Collapse Sidebar' : 'Expand Sidebar'}
-            style={{ background: '#302e2b', color: '#fff', border: '1px solid #45423d', borderRadius: 8, width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, fontWeight: 900, cursor: 'pointer' }}
+            style={{ background: '#2a2825', color: '#fff', border: '1px solid #363430', borderRadius: 8, width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, fontWeight: 900, cursor: 'pointer' }}
           >
             {sidebarOpen ? '◀' : '☰'}
           </button>
@@ -1518,7 +1505,7 @@ export default function App() {
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-          <div style={{ display: 'flex', gap: 6, background: '#302e2b', padding: '4px 6px', borderRadius: 8, border: '1px solid #45423d' }}>
+          <div style={{ display: 'flex', gap: 6, background: '#2a2825', padding: '4px 6px', borderRadius: 8, border: '1px solid #363430' }}>
             {Object.values(BOARD_THEMES).map((t) => (
               <button key={t.id} onClick={() => setThemeKey(t.id)} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px', borderRadius: 6, border: themeKey === t.id ? '1.5px solid #81b64c' : '1.5px solid transparent', background: themeKey === t.id ? '#262522' : 'transparent', color: themeKey === t.id ? '#fff' : '#bab8b2', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
                 <span style={{ display: 'inline-flex', width: 14, height: 14, borderRadius: 3, overflow: 'hidden' }}>
@@ -1530,7 +1517,7 @@ export default function App() {
           </div>
 
           {user ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#302e2b', padding: '4px 10px 4px 6px', borderRadius: 8, border: '1px solid #45423d' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#2a2825', padding: '4px 10px 4px 6px', borderRadius: 8, border: '1px solid #363430' }}>
               <div onClick={openMyPublicProfile} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }} title="View your public profile & stats">
                 {renderAvatarBadge(26, 14)}
                 {profile?.title && <span style={{ background: '#ca3431', color: '#fff', fontSize: 10, fontWeight: 900, padding: '1px 5px', borderRadius: 4 }}>{profile.title}</span>}
@@ -1538,14 +1525,14 @@ export default function App() {
                 <span style={{ fontSize: 15, lineHeight: 1 }}>{playerFlag}</span>
                 {renderRoleTag()}
               </div>
-              <span title={"Daily Streak: " + dailyStreak + "d (Best: " + bestStreak + "d)"} style={{ background: '#262522', color: '#f7c631', fontFamily: 'monospace', fontWeight: 800, fontSize: 12, padding: '2px 7px', borderRadius: 5 }}>🔥 {dailyStreak}d</span>
-              <span onClick={() => setShowStats(true)} style={{ background: '#262522', color: '#81b64c', fontFamily: 'monospace', fontWeight: 800, fontSize: 12, padding: '2px 7px', borderRadius: 5, cursor: 'pointer' }}>{activeTcRating} Elo</span>
-              <button onClick={async () => { await supabase.auth.signOut(); setUser(null); setScreen('lobby'); setAuthModalTab('signup'); }} style={{ background: '#262522', color: '#bab8b2', border: 'none', borderRadius: 5, padding: '4px 8px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Log Out</button>
+              <span title={"Daily Streak: " + dailyStreak + "d (Best: " + bestStreak + "d)"} style={{ background: '#21201d', color: '#f7c631', fontFamily: 'monospace', fontWeight: 800, fontSize: 12, padding: '2px 7px', borderRadius: 5 }}>🔥 {dailyStreak}d</span>
+              <span onClick={() => setShowStats(true)} style={{ background: '#21201d', color: '#81b64c', fontFamily: 'monospace', fontWeight: 800, fontSize: 12, padding: '2px 7px', borderRadius: 5, cursor: 'pointer' }}>{activeTcRating} Elo</span>
+              <button onClick={async () => { await supabase.auth.signOut(); setUser(null); setScreen('lobby'); setAuthModalTab('signup'); }} style={{ background: '#21201d', color: '#bab8b2', border: 'none', borderRadius: 5, padding: '4px 8px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Log Out</button>
             </div>
           ) : (
             <div style={{ display: 'flex', gap: 6 }}>
               <button onClick={() => setAuthModalTab('signup')} style={{ background: '#81b64c', color: '#fff', border: 'none', borderRadius: 8, padding: '7px 14px', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>Sign Up</button>
-              <button onClick={() => setAuthModalTab('login')} style={{ background: '#302e2b', color: '#fff', border: '1px solid #45423d', borderRadius: 8, padding: '7px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>Log In</button>
+              <button onClick={() => setAuthModalTab('login')} style={{ background: '#2a2825', color: '#fff', border: '1px solid #363430', borderRadius: 8, padding: '7px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>Log In</button>
             </div>
           )}
         </div>
@@ -1553,7 +1540,7 @@ export default function App() {
 
             {banLogoutPopup && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 99, padding: 16 }}>
-          <div style={{ background: '#262522', border: '2px solid #ca3431', borderRadius: 12, padding: 24, maxWidth: 420, width: '100%', textAlign: 'center', color: '#fff', boxShadow: '0 20px 50px rgba(0,0,0,0.8)' }}>
+          <div style={{ background: '#21201d', border: '2px solid #ca3431', borderRadius: 12, padding: 24, maxWidth: 420, width: '100%', textAlign: 'center', color: '#fff', boxShadow: '0 20px 50px rgba(0,0,0,0.8)' }}>
             <div style={{ fontSize: 42, marginBottom: 8 }}>🔨</div>
             <h2 style={{ margin: '0 0 8px', fontSize: 20, fontWeight: 900, color: '#ff6b6b' }}>Session Ended — Please Log Back In</h2>
             <p style={{ margin: '0 0 12px', fontSize: 13, color: '#dcdad5', lineHeight: 1.45 }}>
@@ -1635,16 +1622,16 @@ export default function App() {
                 <div style={{ fontSize: 10, fontWeight: 900, color: '#8b8882', letterSpacing: '0.08em', padding: '0 10px 6px' }}>PLAY & COMPETE</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <button onClick={() => { if (screen === 'game' && !status && !analyzeMode) { handleResign(); return; } setAnalyzeMode(false); setScreen('lobby'); }} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: screen === 'lobby' ? '#363d2e' : 'transparent', color: screen === 'lobby' ? '#81b64c' : '#eae8e3', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
-                    <span>♟️</span><span>Play Online</span>
+                    <span>Play</span>
                   </button>
                   <button onClick={() => { if (requireAuth()) setScreen('bots'); }} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: screen === 'bots' ? '#363d2e' : 'transparent', color: screen === 'bots' ? '#81b64c' : '#eae8e3', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
-                    <span>🤖</span><span>Play Bots</span>
+                    <span>vs Computer</span>
                   </button>
                   <button onClick={() => setShowLeaderboard(true)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#f7c631', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
-                    <span>🏆</span><span>Leaderboard</span>
+                    <span>Leaderboard</span>
                   </button>
                   <button onClick={() => { if (requireAuth()) setShowTournaments(true); }} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#f7c631', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
-                    <span>🏟️</span><span>Tournaments</span>
+                    <span>Tournaments</span>
                   </button>
                 </div>
               </div>
@@ -1653,16 +1640,16 @@ export default function App() {
                 <div style={{ fontSize: 10, fontWeight: 900, color: '#8b8882', letterSpacing: '0.08em', padding: '0 10px 6px' }}>LEARN & WATCH</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                                     <button onClick={() => setShowLearn(true)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#f7c631', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
-                    <span>🎓</span><span>Learn Chess</span>
+                    <span>Learn</span>
                   </button>
                   <button onClick={() => setShowPuzzles(true)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#81b64c', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
-                    <span>🧩</span><span>Puzzles</span>
+                    <span>Puzzles</span>
                   </button>
                   <button onClick={() => { if (requireAuth()) setShowCustomPos(true); }} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#dcdad5', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
-                    <span>🛠️</span><span>Custom Position</span>
+                    <span>Board Editor</span>
                   </button>
                   <button onClick={() => setShowSpectateModal(true)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#60a5fa', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span>👁️</span><span>Watch Live</span></span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span>Watch Live</span></span>
                     {liveGames.length > 0 && <span style={{ background: '#25313c', color: '#60a5fa', fontSize: 11, padding: '1px 6px', borderRadius: 999 }}>{liveGames.length}</span>}
                   </button>
                 </div>
@@ -1672,28 +1659,28 @@ export default function App() {
                 <div style={{ fontSize: 10, fontWeight: 900, color: '#8b8882', letterSpacing: '0.08em', padding: '0 10px 6px' }}>SOCIAL & STATS</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                                       <button onClick={() => { if (requireAuth()) setShowInbox(true); }} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: unreadInboxCount > 0 ? '#60a5fa' : '#dcdad5', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span>📨</span><span>My Inbox</span></span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span>Inbox</span></span>
                     {unreadInboxCount > 0 && (
                       <span style={{ background: '#60a5fa', color: '#1f1e1b', fontSize: 11, fontWeight: 900, padding: '1px 7px', borderRadius: 999 }}>{unreadInboxCount}</span>
                     )}
                   </button>
                   <button onClick={() => setShowBlog(true)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#81b64c', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
-                    <span>📰</span><span>News & Blog</span>
+                    <span>Announcements</span>
                   </button>
                   <button onClick={() => setShowForum(true)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#60a5fa', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
-                    <span>💬</span><span>Chess Forum</span>
+                    <span>Forum</span>
                   </button>
                   <button onClick={() => { if (requireAuth()) { setClubsInitialView('browse'); setShowClubs(true); } }} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#81b64c', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
-                    <span>🏛️</span><span>Communities</span>
+                    <span>Clubs</span>
                   </button>
                   <button onClick={() => { if (requireAuth()) { setClubsInitialView('leaderboard'); setShowClubs(true); } }} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#f7c631', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
-                    <span>🏆</span><span>Club Rankings</span>
+                    <span>Club Rankings</span>
                   </button>
                   <button onClick={() => { if (requireAuth()) setShowFriends(true); }} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#dcdad5', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
-                    <span>👥</span><span>Friends</span>
+                    <span>Friends</span>
                   </button>
                   <button onClick={() => { if (requireAuth()) setShowStats(true); }} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#dcdad5', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
-                    <span>📊</span><span>Stats & History</span>
+                    <span>Stats & Games</span>
                   </button>
                 </div>
               </div>
@@ -1711,24 +1698,24 @@ export default function App() {
                     fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left',
                   }}
                 >
-                  <span>{isOwner ? '👑' : isHeadOfStaff ? '🎖️' : '🛡️'}</span>
+                  
                   <span>{isOwner ? 'Owner Panel' : isHeadOfStaff ? 'Head of Staff' : 'Mod Panel'}</span>
                 </button>
               )}
 
               <button onClick={() => setShowSettings(true)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: focusMode ? '#363d2e' : 'transparent', color: focusMode ? '#81b64c' : '#dcdad5', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
-                <span>⚙️</span><span>Settings{focusMode ? ' (🎯)' : ''}</span>
+                <span>Settings{focusMode ? ' · Focus' : ''}</span>
               </button>
 
                             <button onClick={() => { if (requireAuth()) { setFeedbackToast(null); setShowFeedback(true); } }} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: isOwner && unreadFeedbackCount > 0 ? '#f7c631' : '#81b64c', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span>{isOwner ? '📬' : '💡'}</span><span>{isOwner ? 'Owner Inbox' : 'Send Feedback'}</span></span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span>{isOwner ? 'Feedback Inbox' : 'Send Feedback'}</span></span>
                 {isOwner && unreadFeedbackCount > 0 && (
                   <span style={{ background: '#f7c631', color: '#1f1e1b', fontSize: 11, fontWeight: 900, padding: '1px 7px', borderRadius: 999 }}>{unreadFeedbackCount}</span>
                 )}
               </button>
 
               <button onClick={() => { if (requireAuth()) { setReportInitialTarget(''); setShowReportModal(true); } }} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#ff6b6b', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
-                <span>🚨</span><span>Report Player</span>
+                <span>Report</span>
               </button>
             </div>
           </aside>
@@ -1742,19 +1729,19 @@ export default function App() {
             </div>
 
             {screen === 'bots' ? (
-              <div style={{ background: '#262522', padding: 24, borderRadius: 10, width: '100%', maxWidth: 400, display: 'flex', flexDirection: 'column', gap: 14, boxShadow: '0 12px 32px rgba(0,0,0,0.4)' }}>
+              <div style={{ background: '#21201d', padding: 24, borderRadius: 10, width: '100%', maxWidth: 400, display: 'flex', flexDirection: 'column', gap: 14, boxShadow: '0 12px 32px rgba(0,0,0,0.4)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <button onClick={() => setScreen('lobby')} style={{ background: '#302e2b', color: '#dcdad5', border: 'none', borderRadius: 6, padding: '6px 12px', fontWeight: 700, cursor: 'pointer' }}>← Back</button>
+                  <button onClick={() => setScreen('lobby')} style={{ background: '#2a2825', color: '#dcdad5', border: 'none', borderRadius: 6, padding: '6px 12px', fontWeight: 700, cursor: 'pointer' }}>← Back</button>
                   <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>Play Bots (Unrated)</h2>
                   <span style={{ width: 54 }} />
                 </div>
 
-                <div style={{ background: '#302e2b', padding: 14, borderRadius: 8, display: 'flex', gap: 12, alignItems: 'center' }}>
-                  <div style={{ width: 50, height: 50, borderRadius: 8, background: '#262522', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28 }}>{selectedBot.avatar}</div>
+                <div style={{ background: '#2a2825', padding: 14, borderRadius: 8, display: 'flex', gap: 12, alignItems: 'center' }}>
+                  <div style={{ width: 50, height: 50, borderRadius: 8, background: '#21201d', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28 }}>{selectedBot.avatar}</div>
                   <div style={{ flex: 1 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <span style={{ fontWeight: 800, fontSize: 17 }}>{selectedBot.name}</span>
-                      <span style={{ background: '#262522', color: '#9b9892', padding: '2px 7px', borderRadius: 4, fontSize: 12, fontWeight: 700 }}>{selectedBot.elo}</span>
+                      <span style={{ background: '#21201d', color: '#9b9892', padding: '2px 7px', borderRadius: 4, fontSize: 12, fontWeight: 700 }}>{selectedBot.elo}</span>
                     </div>
                     <p style={{ margin: '4px 0 0', fontSize: 12, color: '#bab8b2' }}>{selectedBot.bio}</p>
                   </div>
@@ -1767,7 +1754,7 @@ export default function App() {
                         <span style={{ fontSize: 22 }}>{bot.avatar}</span>
                         <span style={{ fontWeight: 700, fontSize: 15 }}>{bot.name}</span>
                       </div>
-                      <span style={{ background: '#262522', color: selectedBot.id === bot.id ? '#81b64c' : '#dcdad5', padding: '3px 9px', borderRadius: 5, fontFamily: 'monospace', fontWeight: 800, fontSize: 13 }}>{bot.elo}</span>
+                      <span style={{ background: '#21201d', color: selectedBot.id === bot.id ? '#81b64c' : '#dcdad5', padding: '3px 9px', borderRadius: 5, fontFamily: 'monospace', fontWeight: 800, fontSize: 13 }}>{bot.elo}</span>
                     </div>
                   ))}
                 </div>
@@ -1777,7 +1764,7 @@ export default function App() {
                 </button>
               </div>
             ) : (
-              <div style={{ background: '#262522', padding: 28, borderRadius: 10, width: '100%', maxWidth: 380, display: 'flex', flexDirection: 'column', gap: 14, boxShadow: '0 12px 32px rgba(0,0,0,0.4)' }}>
+              <div style={{ background: '#21201d', padding: 28, borderRadius: 10, width: '100%', maxWidth: 380, display: 'flex', flexDirection: 'column', gap: 14, boxShadow: '0 12px 32px rgba(0,0,0,0.4)' }}>
                 <div style={{ textAlign: 'center' }}>
                   <h1 style={{ margin: 0, fontSize: 28, fontWeight: 800 }}>Play Chess</h1>
                   <p style={{ margin: '6px 0 0', color: '#9b9892', fontSize: 14 }}>Choose your time control and mode</p>
@@ -1787,7 +1774,7 @@ export default function App() {
                         <span style={{ color: '#f7c631' }}>🔥 {dailyStreak}-Day Streak!</span>
                         <span style={{ color: '#bab8b2' }}>Best: {bestStreak}d</span>
                       </div>
-                      <div onClick={() => setShowStats(true)} title="Click to open full stats" style={{ background: '#302e2b', border: '1px solid #45423d', borderRadius: 8, padding: '8px 10px', display: 'flex', justifyContent: 'space-around', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
+                      <div onClick={() => setShowStats(true)} title="Click to open full stats" style={{ background: '#2a2825', border: '1px solid #363430', borderRadius: 8, padding: '8px 10px', display: 'flex', justifyContent: 'space-around', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
                         <span>⚡ <strong style={{ color: '#f7c631' }}>{profile.bullet_elo ?? profile.elo}</strong></span>
                         <span>🔥 <strong style={{ color: '#81b64c' }}>{profile.blitz_elo ?? profile.elo}</strong></span>
                         <span>⏱️ <strong style={{ color: '#5c8bb0' }}>{profile.rapid_elo ?? profile.elo}</strong></span>
@@ -1795,14 +1782,14 @@ export default function App() {
                       </div>
                     </div>
                   ) : (
-                    <div onClick={() => setAuthModalTab('signup')} style={{ marginTop: 10, background: '#302e2b', border: '1px solid #81b64c', borderRadius: 8, padding: '8px 12px', fontSize: 12, fontWeight: 700, color: '#81b64c', cursor: 'pointer' }}>
-                      🔒 Sign up or log in to start a match
+                    <div onClick={() => setAuthModalTab('signup')} style={{ marginTop: 10, background: '#2a2825', border: '1px solid #81b64c', borderRadius: 8, padding: '8px 12px', fontSize: 12, fontWeight: 700, color: '#81b64c', cursor: 'pointer' }}>
+                      Create a free account to play rated matches
                     </div>
                   )}
                 </div>
 
                 <div style={{ display: 'flex', gap: 8 }}>
-                  {[{ label: '⚡ 1 Min', sub: 'Bullet', sec: 60 }, { label: '🔥 3 Min', sub: 'Blitz', sec: 180 }, { label: '⏱️ 10 Min', sub: 'Rapid', sec: 600 }].map((tc) => (
+                  {[{ label: '1 + 0', sub: 'Bullet', sec: 60 }, { label: '3 + 0', sub: 'Blitz', sec: 180 }, { label: '10 + 0', sub: 'Rapid', sec: 600 }].map((tc) => (
                     <button key={tc.sec} onClick={() => setTimeControl(tc.sec)} disabled={screen === 'searching'} style={{ flex: 1, padding: '12px 6px', borderRadius: 8, border: timeControl === tc.sec ? '2px solid #81b64c' : '2px solid #383632', background: timeControl === tc.sec ? '#363d2e' : '#302e2b', color: '#fff', cursor: 'pointer' }}>
                       <div style={{ fontWeight: 700, fontSize: 15 }}>{tc.label}</div>
                       <div style={{ fontSize: 11, color: '#9b9892', marginTop: 2 }}>{tc.sub}</div>
@@ -1811,28 +1798,28 @@ export default function App() {
                 </div>
 
                 {screen === 'searching' ? (
-                  <div style={{ background: '#302e2b', padding: 20, borderRadius: 8, textAlign: 'center' }}>
+                  <div style={{ background: '#2a2825', padding: 20, borderRadius: 8, textAlign: 'center' }}>
                     <div style={{ fontSize: 16, fontWeight: 700, color: '#81b64c', marginBottom: 12 }}>Finding a {timeControl / 60}-min opponent...</div>
                     <button onClick={cancelRandom} style={{ width: '100%', padding: 12, background: '#3d3b37', color: '#fff', border: 'none', borderRadius: 6, fontWeight: 700, cursor: 'pointer' }}>Cancel Search</button>
                   </div>
                 ) : (
                   <>
                     <button onClick={playRandom} style={{ width: '100%', padding: '16px 20px', fontSize: 19, fontWeight: 800, background: '#81b64c', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer' }}>
-                      {user ? 'Play Online (Rated)' : '🔒 Sign Up to Play Online'}
+                      {user ? 'Play Online' : 'Sign Up to Play'}
                     </button>
-                    <button onClick={() => { if (requireAuth()) setScreen('bots'); }} style={{ width: '100%', padding: 13, background: '#302e2b', color: '#fff', border: '1px solid #3d3b37', borderRadius: 8, fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
-                      {user ? '🤖 Play Bots (Unrated)' : '🔒 Play Bots (Sign Up Required)'}
+                    <button onClick={() => { if (requireAuth()) setScreen('bots'); }} style={{ width: '100%', padding: 13, background: '#2a2825', color: '#fff', border: '1px solid #3d3b37', borderRadius: 8, fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
+                      {user ? 'Play vs Computer' : 'Play vs Computer'}
                     </button>
-                    <button onClick={() => { if (requireAuth()) setShowCustomPos(true); }} style={{ width: '100%', padding: 12, background: '#302e2b', color: '#81b64c', border: '1px solid #45423d', borderRadius: 8, fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>
-                      {user ? '🛠️ Custom Position (vs Bot / Self)' : '🔒 Custom Position (Sign Up Required)'}
+                    <button onClick={() => { if (requireAuth()) setShowCustomPos(true); }} style={{ width: '100%', padding: 12, background: '#2a2825', color: '#81b64c', border: '1px solid #363430', borderRadius: 8, fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>
+                      Board Editor
                     </button>
                     {!showFriendBox ? (
-                      <button onClick={() => { if (requireAuth()) setShowFriendBox(true); }} style={{ width: '100%', padding: 12, background: '#302e2b', color: '#dcdad5', border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
-                        {user ? '🤝 Play a Friend (Room Code)' : '🔒 Play a Friend (Sign Up Required)'}
+                      <button onClick={() => { if (requireAuth()) setShowFriendBox(true); }} style={{ width: '100%', padding: 12, background: '#2a2825', color: '#dcdad5', border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
+                        Play a Friend
                       </button>
                     ) : (
-                      <div style={{ background: '#302e2b', padding: 12, borderRadius: 8, display: 'flex', gap: 8 }}>
-                        <input value={roomId} onChange={(e) => setRoomId(e.target.value)} placeholder="Room name" style={{ flex: 1, padding: '10px 12px', borderRadius: 6, background: '#262522', color: '#fff', border: '1px solid #45423d' }} />
+                      <div style={{ background: '#2a2825', padding: 12, borderRadius: 8, display: 'flex', gap: 8 }}>
+                        <input value={roomId} onChange={(e) => setRoomId(e.target.value)} placeholder="Room name" style={{ flex: 1, padding: '10px 12px', borderRadius: 6, background: '#21201d', color: '#fff', border: '1px solid #363430' }} />
                         <button onClick={joinPrivateRoom} style={{ padding: '10px 16px', background: '#81b64c', color: '#fff', border: 'none', borderRadius: 6, fontWeight: 700, cursor: 'pointer' }}>Join</button>
                       </div>
                     )}
@@ -1853,7 +1840,7 @@ export default function App() {
             )}
 
             <div style={{ width: '100%', maxWidth: dynamicBoardMax, display: 'flex', flexDirection: 'column', gap: isLandscapePhone ? 6 : 10 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#262522', padding: '8px 12px', borderRadius: 8 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#21201d', padding: '8px 12px', borderRadius: 8 }}>
                 <div
                   onClick={openOpponentPublicProfile}
                   title={!hideOpponentInfo && isRealOnlineOpp ? `Click to view ${oppLabel}'s profile, stats & add friend` : undefined}
@@ -1898,11 +1885,11 @@ export default function App() {
 
                 {pendingPromotion && (
                   <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 20 }}>
-                    <div style={{ background: '#262522', padding: 18, borderRadius: 12, border: '2px solid #81b64c', textAlign: 'center' }}>
+                    <div style={{ background: '#21201d', padding: 18, borderRadius: 12, border: '2px solid #81b64c', textAlign: 'center' }}>
                       <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 12 }}>Promote Pawn To</div>
                       <div style={{ display: 'flex', gap: 10 }}>
                         {[{ code: 'q', label: 'Queen' }, { code: 'r', label: 'Rook' }, { code: 'b', label: 'Bishop' }, { code: 'n', label: 'Knight' }].map((p) => (
-                          <button key={p.code} onClick={() => { const { from, to } = pendingPromotion; setPendingPromotion(null); executeMove(from, to, p.code); }} style={{ width: 64, padding: '10px 4px', borderRadius: 8, background: '#302e2b', border: '2px solid #45423d', color: '#fff', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                          <button key={p.code} onClick={() => { const { from, to } = pendingPromotion; setPendingPromotion(null); executeMove(from, to, p.code); }} style={{ width: 64, padding: '10px 4px', borderRadius: 8, background: '#2a2825', border: '2px solid #45423d', color: '#fff', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                             <span style={{ fontSize: 32 }}>{PIECE_ICONS[new Chess(displayedFen).turn()][p.code]}</span>
                             <span style={{ fontSize: 11, color: '#9b9892' }}>{p.label}</span>
                           </button>
@@ -1914,7 +1901,7 @@ export default function App() {
                 )}
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#262522', padding: '8px 12px', borderRadius: 8 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#21201d', padding: '8px 12px', borderRadius: 8 }}>
                 <div onClick={openMyPublicProfile} title="Click to view your profile & game history" style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
                   {renderAvatarBadge(36, 18)}
                   <div>
@@ -1937,7 +1924,7 @@ export default function App() {
               </div>
             </div>
 
-            <div style={{ background: '#262522', borderRadius: 10, width: '100%', maxWidth: 360, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 420 }}>
+            <div style={{ background: '#21201d', borderRadius: 10, width: '100%', maxWidth: 360, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 420 }}>
               <div>
                 <div style={{ padding: '14px 16px', borderBottom: '1px solid #383632', fontWeight: 800, fontSize: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span>{analyzeMode ? '🔍 Game Review' : 'Move History'}</span>
@@ -1961,7 +1948,7 @@ export default function App() {
                     )}
 
                     {currentReview ? (
-                      <div style={{ background: '#262522', borderLeft: `4px solid ${currentReview.badge.color}`, borderRadius: 6, padding: '8px 10px' }}>
+                      <div style={{ background: '#21201d', borderLeft: `4px solid ${currentReview.badge.color}`, borderRadius: 6, padding: '8px 10px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 800, fontSize: 13, color: currentReview.badge.color }}>
                           <span>{currentReview.badge.symbol}</span>
                           <span>{currentReview.san} is {currentReview.badge.label}</span>
@@ -2041,7 +2028,7 @@ export default function App() {
                           onChange={(e) => setChatInput(e.target.value)}
                           maxLength={180}
                           placeholder="Send a message..."
-                          style={{ flex: 1, padding: '6px 9px', borderRadius: 6, background: '#262522', border: '1px solid #45423d', color: '#fff', fontSize: 12 }}
+                          style={{ flex: 1, padding: '6px 9px', borderRadius: 6, background: '#21201d', border: '1px solid #363430', color: '#fff', fontSize: 12 }}
                         />
                         <button
                           type="submit"
@@ -2059,10 +2046,10 @@ export default function App() {
                 {analyzeMode ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     <div style={{ display: 'flex', gap: 6 }}>
-                      <button onClick={() => selectReviewPly(0)} disabled={viewIndex === 0 && sandboxLine.length === 0} style={{ flex: 1, padding: '10px 0', background: '#302e2b', color: '#fff', border: '1px solid #45423d', borderRadius: 6, cursor: 'pointer' }}>⏮</button>
-                      <button onClick={() => { if (sandboxLine.length > 0) setSandboxLine((s) => s.slice(0, -1)); else selectReviewPly(Math.max(0, viewIndex - 1)); }} disabled={viewIndex === 0 && sandboxLine.length === 0} style={{ flex: 1, padding: '10px 0', background: '#302e2b', color: '#fff', border: '1px solid #45423d', borderRadius: 6, cursor: 'pointer' }}>◀</button>
-                      <button onClick={() => selectReviewPly(Math.min(fenHistory.length - 1, viewIndex + 1))} disabled={viewIndex >= fenHistory.length - 1 && sandboxLine.length === 0} style={{ flex: 1, padding: '10px 0', background: '#302e2b', color: '#fff', border: '1px solid #45423d', borderRadius: 6, cursor: 'pointer' }}>▶</button>
-                      <button onClick={() => selectReviewPly(fenHistory.length - 1)} disabled={viewIndex >= fenHistory.length - 1 && sandboxLine.length === 0} style={{ flex: 1, padding: '10px 0', background: '#302e2b', color: '#fff', border: '1px solid #45423d', borderRadius: 6, cursor: 'pointer' }}>⏭</button>
+                      <button onClick={() => selectReviewPly(0)} disabled={viewIndex === 0 && sandboxLine.length === 0} style={{ flex: 1, padding: '10px 0', background: '#2a2825', color: '#fff', border: '1px solid #363430', borderRadius: 6, cursor: 'pointer' }}>⏮</button>
+                      <button onClick={() => { if (sandboxLine.length > 0) setSandboxLine((s) => s.slice(0, -1)); else selectReviewPly(Math.max(0, viewIndex - 1)); }} disabled={viewIndex === 0 && sandboxLine.length === 0} style={{ flex: 1, padding: '10px 0', background: '#2a2825', color: '#fff', border: '1px solid #363430', borderRadius: 6, cursor: 'pointer' }}>◀</button>
+                      <button onClick={() => selectReviewPly(Math.min(fenHistory.length - 1, viewIndex + 1))} disabled={viewIndex >= fenHistory.length - 1 && sandboxLine.length === 0} style={{ flex: 1, padding: '10px 0', background: '#2a2825', color: '#fff', border: '1px solid #363430', borderRadius: 6, cursor: 'pointer' }}>▶</button>
+                      <button onClick={() => selectReviewPly(fenHistory.length - 1)} disabled={viewIndex >= fenHistory.length - 1 && sandboxLine.length === 0} style={{ flex: 1, padding: '10px 0', background: '#2a2825', color: '#fff', border: '1px solid #363430', borderRadius: 6, cursor: 'pointer' }}>⏭</button>
                     </div>
                     <button onClick={() => { setAnalyzeMode(false); setAnalysisData(null); setSandboxLine([]); setShadowBotMatch(false); setScreen('lobby'); }} style={{ width: '100%', padding: '11px 16px', background: '#81b64c', color: '#fff', border: 'none', borderRadius: 6, fontWeight: 800, cursor: 'pointer' }}>Back to Lobby</button>
                   </div>
@@ -2103,7 +2090,7 @@ export default function App() {
                           </div>
                         </div>
                       ) : (
-                        <button onClick={handleOfferDraw} disabled={drawOfferState === 'sent'} style={{ width: '100%', padding: '9px 14px', background: '#302e2b', color: drawOfferState === 'sent' ? '#f7c631' : drawOfferState === 'declined' ? '#ff6b6b' : '#dcdad5', border: '1px solid #45423d', borderRadius: 6, fontWeight: 800, fontSize: 13, cursor: drawOfferState === 'sent' ? 'default' : 'pointer' }}>
+                        <button onClick={handleOfferDraw} disabled={drawOfferState === 'sent'} style={{ width: '100%', padding: '9px 14px', background: '#2a2825', color: drawOfferState === 'sent' ? '#f7c631' : drawOfferState === 'declined' ? '#ff6b6b' : '#dcdad5', border: '1px solid #363430', borderRadius: 6, fontWeight: 800, fontSize: 13, cursor: drawOfferState === 'sent' ? 'default' : 'pointer' }}>
                           {drawOfferState === 'sent' ? '⏳ Draw Offer Sent...' : drawOfferState === 'declined' ? '✕ Draw Offer Declined' : '½ Offer Draw'}
                         </button>
                       )
