@@ -8,6 +8,7 @@ export default function StaffModal({ user, profile, onClose }) {
   const [ticketsList, setTicketsList] = useState([]);
   const [bannedList, setBannedList] = useState([]);
   const [reportsList, setReportsList] = useState([]);
+  const [titlesList, setTitlesList] = useState([]);
   const [modLogs, setModLogs] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -31,6 +32,7 @@ export default function StaffModal({ user, profile, onClose }) {
       { data: banned },
       { data: reports },
       { data: logs },
+      { data: titles },
     ] = await Promise.all([
       supabase.from('profiles').select('id, username, role, avatar_url, elo').in('role', ['owner', 'head_of_staff', 'mod']),
       supabase.from('profiles').select('id, username, avatar_url, elo, bullet_elo, blitz_elo, rapid_elo, flag_reason').eq('fair_play_flagged', true),
@@ -38,6 +40,7 @@ export default function StaffModal({ user, profile, onClose }) {
       supabase.from('profiles').select('id, username, avatar_url, ban_reason, unappealable_ban, ban_expires_at, elo').eq('is_banned', true),
       supabase.from('player_reports').select('*').eq('status', 'pending').order('created_at', { ascending: false }),
       supabase.from('mod_logs').select('*').order('created_at', { ascending: false }).limit(25),
+      supabase.from('title_applications').select('*').eq('status', 'pending').order('created_at', { ascending: true }),
     ]);
 
     const roleRank = { owner: 0, head_of_staff: 1, mod: 2 };
@@ -47,6 +50,7 @@ export default function StaffModal({ user, profile, onClose }) {
     setBannedList(banned || []);
     setReportsList(reports || []);
     setModLogs(logs || []);
+    setTitlesList(titles || []);
     setLoading(false);
   };
 
@@ -170,6 +174,39 @@ export default function StaffModal({ user, profile, onClose }) {
     loadStaffAndLogs();
   };
 
+    const handleTitleDecision = async (appItem, approve) => {
+    await supabase
+      .from('title_applications')
+      .update({ status: approve ? 'approved' : 'denied', reviewed_by: actorName })
+      .eq('id', appItem.id);
+
+    if (approve && appItem.user_id) {
+      await supabase.from('profiles').update({ title: appItem.requested_title }).eq('id', appItem.user_id);
+      await supabase.from('player_notifications').insert({
+        recipient_id: appItem.user_id,
+        sender_name: actorName,
+        sender_role: profile?.role || 'mod',
+        title: '🏅 Official Title Verified: ' + appItem.requested_title + '!',
+        body: 'Congratulations ' + appItem.username + '! Your ' + appItem.requested_title + ' title verification has been approved by ' + actorName + '. Your official title badge is now active on your profile!',
+        is_read: false,
+      });
+      await logModAction({ id: appItem.user_id, username: appItem.username }, 'Approved Title: ' + appItem.requested_title, appItem.federation_id || '');
+    } else if (appItem.user_id) {
+      await supabase.from('player_notifications').insert({
+        recipient_id: appItem.user_id,
+        sender_name: actorName,
+        sender_role: profile?.role || 'mod',
+        title: 'Title Verification Update',
+        body: 'Your application for the ' + appItem.requested_title + ' title could not be verified at this time. You may submit clearer documentation in Settings.',
+        is_read: false,
+      });
+      await logModAction({ id: appItem.user_id, username: appItem.username }, 'Denied Title: ' + appItem.requested_title, '');
+    }
+
+    setFeedback(approve ? 'Approved ' + appItem.requested_title + ' title for ' + appItem.username + '!' : 'Denied title request for ' + appItem.username + '.');
+    loadStaffAndLogs();
+  };
+
   const handleTicketReply = async (ticket) => {
     const reply = (ticketReplies[ticket.id] || '').trim() || 'Resolved by ChessArena Staff.';
     await supabase
@@ -182,6 +219,7 @@ export default function StaffModal({ user, profile, onClose }) {
 
   const tabs = [
     { id: 'reports', label: `🚨 Reports (${reportsList.length})` },
+    { id: 'titles', label: `🏅 Titles (${titlesList.length})` },
     { id: 'actions', label: '🔨 Mod Actions' },
     { id: 'banned', label: `🚫 Banned (${bannedList.length})` },
     { id: 'tickets', label: `🎫 Support (${ticketsList.length})` },
@@ -260,6 +298,38 @@ export default function StaffModal({ user, profile, onClose }) {
                   <button onClick={() => handleReportDecision(rep, 'permban')} style={{ background: '#7f1d1d', color: '#fff', border: 'none', borderRadius: 6, padding: '7px 12px', fontSize: 12, fontWeight: 800, cursor: 'pointer' }}>⛔ Perm Ban</button>
                   <button onClick={() => handleReportDecision(rep, 'resolve')} style={{ background: '#81b64c', color: '#fff', border: 'none', borderRadius: 6, padding: '7px 12px', fontSize: 12, fontWeight: 800, cursor: 'pointer' }}>✅ Warn / Resolve</button>
                   <button onClick={() => handleReportDecision(rep, 'dismiss')} style={{ background: '#3d3b37', color: '#dcdad5', border: 'none', borderRadius: 6, padding: '7px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Dismiss</button>
+                </div>
+              </div>
+            ))
+                    ) : activeTab === 'titles' ? (
+            titlesList.length === 0 ? (
+              <div style={{ padding: 28, textAlign: 'center', color: '#9b9892', fontSize: 13 }}>No pending title verification requests!</div>
+            ) : titlesList.map((item) => (
+              <div key={item.id} style={{ background: '#302e2b', border: '1px solid #f7c631', borderRadius: 10, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                  <div style={{ fontWeight: 900, fontSize: 15 }}>
+                    <span style={{ background: '#ca3431', color: '#fff', padding: '2px 7px', borderRadius: 4, fontSize: 12, marginRight: 6 }}>{item.requested_title}</span>
+                    <span>{item.username}</span>
+                    {item.federation_id && <span style={{ fontSize: 12, color: '#81b64c', marginLeft: 8 }}>ID: {item.federation_id}</span>}
+                  </div>
+                  <span style={{ fontSize: 11, color: '#9b9892' }}>{new Date(item.created_at).toLocaleString()}</span>
+                </div>
+
+                {item.notes && <div style={{ fontSize: 12, color: '#dcdad5' }}>Notes: {item.notes}</div>}
+
+                {item.proof_image && (
+                  <a href={item.proof_image} target="_blank" rel="noreferrer" title="Click to open full-size image">
+                    <img src={item.proof_image} alt="Title verification proof" style={{ width: '100%', maxHeight: 260, objectFit: 'contain', borderRadius: 8, background: '#181715', border: '1px solid #45423d' }} />
+                  </a>
+                )}
+
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button onClick={() => handleTitleDecision(item, true)} style={{ flex: 1, background: '#81b64c', color: '#fff', border: 'none', borderRadius: 6, padding: '8px 12px', fontWeight: 900, fontSize: 12, cursor: 'pointer' }}>
+                    ✅ Approve & Grant {item.requested_title}
+                  </button>
+                  <button onClick={() => handleTitleDecision(item, false)} style={{ background: '#ca3431', color: '#fff', border: 'none', borderRadius: 6, padding: '8px 12px', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>
+                    ✕ Deny
+                  </button>
                 </div>
               </div>
             ))

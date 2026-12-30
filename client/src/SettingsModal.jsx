@@ -1,3 +1,4 @@
+import { supabase } from './supabase';
 import { useState, useRef } from 'react';
 
 const AVATAR_PRESETS = ['♟', '♞', '♝', '♜', '♛', '♚', '🦊', '🦁', '🐉', '🦅', '🤖', '🔥'];
@@ -22,6 +23,64 @@ const COUNTRY_OPTIONS = [
 ];
 
 export default function SettingsModal({
+  const [titleChoice, setTitleChoice] = useState('NM');
+  const [fedId, setFedId] = useState('');
+  const [titleNotes, setTitleNotes] = useState('');
+  const [proofDataUrl, setProofDataUrl] = useState('');
+  const [titleStatus, setTitleStatus] = useState('');
+  const [submittingTitle, setSubmittingTitle] = useState(false);
+
+  const handleProofUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxW = 900;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        setProofDataUrl(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSubmitTitleApp = async (e) => {
+    e.preventDefault();
+    if (!user || submittingTitle) return;
+    if (!proofDataUrl) {
+      setTitleStatus('Please attach a photo of your certificate or federation profile.');
+      return;
+    }
+    setSubmittingTitle(true);
+    setTitleStatus('');
+    const uname = profile?.username || user.email?.split('@')[0] || 'Player';
+    const { error } = await supabase.from('title_applications').insert({
+      user_id: user.id,
+      username: uname,
+      requested_title: titleChoice,
+      federation_id: fedId.trim().slice(0, 40),
+      notes: titleNotes.trim().slice(0, 300),
+      proof_image: proofDataUrl,
+      status: 'pending',
+    });
+    if (!error) {
+      setTitleStatus('✅ Application sent to Mods! You will receive an Inbox notification once reviewed.');
+      setFedId('');
+      setTitleNotes('');
+      setProofDataUrl('');
+    } else {
+      setTitleStatus(error.message || 'Could not submit application.');
+    }
+    setSubmittingTitle(false);
+  };
+
   user,
   profile,
   soundOn,
@@ -264,7 +323,71 @@ export default function SettingsModal({
             Log in or sign up to customize your username, avatar, and country flag.
           </div>
         )}
-      </div>
+              {user && (
+          <div style={{ marginTop: 14, padding: 14, background: '#1f1e1b', border: '1px solid #45423d', borderRadius: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontWeight: 900, fontSize: 14, color: '#f7c631' }}>🏅 Official Chess Title Verification</span>
+              {profile?.title && (
+                <span style={{ background: '#ca3431', color: '#fff', fontSize: 11, fontWeight: 900, padding: '2px 7px', borderRadius: 4 }}>
+                  Verified: {profile.title}
+                </span>
+              )}
+            </div>
+            <div style={{ fontSize: 12, color: '#9b9892' }}>
+              Apply for GM, IM, FM, CM, NM, or Women's titles by uploading a photo of your FIDE / national federation proof for Mods to review.
+            </div>
+
+            {titleStatus && (
+              <div style={{ fontSize: 12, fontWeight: 800, color: titleStatus.startsWith('✅') ? '#81b64c' : '#ff6b6b' }}>
+                {titleStatus}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <select
+                value={titleChoice}
+                onChange={(e) => setTitleChoice(e.target.value)}
+                style={{ padding: '8px 10px', borderRadius: 6, background: '#262522', border: '1px solid #45423d', color: '#f7c631', fontWeight: 900, fontSize: 12 }}
+              >
+                {['GM', 'IM', 'FM', 'CM', 'NM', 'WGM', 'WIM', 'WFM', 'WCM'].map((t) => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+              <input
+                value={fedId}
+                onChange={(e) => setFedId(e.target.value)}
+                placeholder="FIDE / USCF ID (optional)"
+                style={{ flex: 1, minWidth: 140, padding: '8px 10px', borderRadius: 6, background: '#262522', border: '1px solid #45423d', color: '#fff', fontSize: 12 }}
+              />
+            </div>
+
+            <input
+              value={titleNotes}
+              onChange={(e) => setTitleNotes(e.target.value)}
+              placeholder="Notes for staff (optional)..."
+              style={{ padding: '8px 10px', borderRadius: 6, background: '#262522', border: '1px solid #45423d', color: '#fff', fontSize: 12 }}
+            />
+
+            <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, background: '#262522', border: '1px dashed #81b64c', borderRadius: 8, padding: '9px 12px', cursor: 'pointer', fontSize: 12, fontWeight: 800, color: '#81b64c' }}>
+              <span>{proofDataUrl ? '✅ Photo Attached (Click to replace)' : '📷 Upload Verification Photo (Certificate / ID)'}</span>
+              <input type="file" accept="image/*" onChange={handleProofUpload} style={{ display: 'none' }} />
+            </label>
+
+            {proofDataUrl && (
+              <img src={proofDataUrl} alt="Title proof preview" style={{ maxHeight: 130, objectFit: 'contain', borderRadius: 6, border: '1px solid #45423d', background: '#141311' }} />
+            )}
+
+            <button
+              type="button"
+              onClick={handleSubmitTitleApp}
+              disabled={submittingTitle}
+              style={{ background: '#f7c631', color: '#1f1e1b', border: 'none', borderRadius: 7, padding: '9px 14px', fontWeight: 900, fontSize: 13, cursor: 'pointer' }}
+            >
+              {submittingTitle ? 'Submitting...' : '🏅 Submit Title Application to Mods'}
+            </button>
+          </div>
+        )}
+</div>
     </div>
   );
 }

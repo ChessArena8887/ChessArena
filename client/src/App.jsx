@@ -1487,6 +1487,7 @@ export default function App() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#302e2b', padding: '4px 10px 4px 6px', borderRadius: 8, border: '1px solid #45423d' }}>
               <div onClick={openMyPublicProfile} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }} title="View your public profile & stats">
                 {renderAvatarBadge(26, 14)}
+                {profile?.title && <span style={{ background: '#ca3431', color: '#fff', fontSize: 10, fontWeight: 900, padding: '1px 5px', borderRadius: 4 }}>{profile.title}</span>}
                 <span style={{ fontSize: 13, fontWeight: 700, color: '#fff' }}>{displayName}</span>
                 <span style={{ fontSize: 15, lineHeight: 1 }}>{playerFlag}</span>
                 {renderRoleTag()}
@@ -1848,6 +1849,7 @@ export default function App() {
                   {renderAvatarBadge(36, 18)}
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      {profile?.title && <span style={{ background: '#ca3431', color: '#fff', fontSize: 10, fontWeight: 900, padding: '1px 5px', borderRadius: 4 }}>{profile.title}</span>}
                       <span style={{ fontWeight: 700, fontSize: 15 }}>{displayName}</span>
                       <span style={{ fontSize: 16, lineHeight: 1 }}>{playerFlag}</span>
                       {renderRoleTag()}
