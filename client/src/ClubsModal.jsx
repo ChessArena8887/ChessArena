@@ -18,8 +18,8 @@ function sanitizePost(raw) {
   return { ok: true, text: clean };
 }
 
-export default function ClubsModal({ user, profile, onSelectPlayer, onClose }) {
-  const [view, setView] = useState('browse'); // 'browse' | 'leaderboard' | 'create' | 'club'
+export default function ClubsModal({ user, profile, initialView = 'browse', onSelectPlayer, onClose }) {
+  const [view, setView] = useState(initialView); // 'browse' | 'leaderboard' | 'create' | 'club'
   const [clubSubTab, setClubSubTab] = useState('wall'); // 'wall' | 'members'
   const [lbMetric, setLbMetric] = useState('totalElo'); // 'totalElo' | 'avgElo' | 'totalWins' | 'totalBrilliants'
 
