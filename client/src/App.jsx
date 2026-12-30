@@ -15,6 +15,7 @@ import ReportModal from './ReportModal';
 import PlayerProfileModal from './PlayerProfileModal';
 import SupportChatModal from './SupportChatModal';
 import LeaderboardModal from './LeaderboardModal';
+import LeaderboardModal from './LeaderboardModal';
 import {
   START_FEN, BOARD_THEMES, BOTS, PIECE_ICONS,
   getMaterialStats, getEvalScore, playSound, chooseBotMove,
@@ -110,6 +111,7 @@ export default function App() {
   const [authModalTab, setAuthModalTab] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
   const [showSupportChat, setShowSupportChat] = useState(false);
+  const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [showPuzzles, setShowPuzzles] = useState(false);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [showFriends, setShowFriends] = useState(false);
@@ -1274,6 +1276,7 @@ export default function App() {
 
           <button onClick={() => setShowPuzzles(true)} style={{ background: '#302e2b', color: '#81b64c', border: '1px solid #45423d', borderRadius: 8, padding: '7px 12px', cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>🧩 Puzzles</button>
           <button onClick={() => setShowLeaderboard(true)} style={{ background: '#302e2b', color: '#f7c631', border: '1px solid #45423d', borderRadius: 8, padding: '7px 12px', cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>?? Leaderboard</button>
+          <button onClick={() => setShowLeaderboard(true)} style={{ background: '#302e2b', color: '#f7c631', border: '1px solid #45423d', borderRadius: 8, padding: '7px 12px', cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>?? Leaderboard</button>
           <button onClick={() => { if (requireAuth()) setShowCustomPos(true); }} style={{ background: '#302e2b', color: '#dcdad5', border: '1px solid #45423d', borderRadius: 8, padding: '7px 12px', cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>🛠️ Custom Position</button>
           <button onClick={() => { if (requireAuth()) setShowStats(true); }} style={{ background: '#302e2b', color: '#dcdad5', border: '1px solid #45423d', borderRadius: 8, padding: '7px 12px', cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>📊 Stats</button>
           <button onClick={() => { if (requireAuth()) setShowFriends(true); }} style={{ background: '#302e2b', color: '#dcdad5', border: '1px solid #45423d', borderRadius: 8, padding: '7px 12px', cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>👥 Friends</button>
@@ -1324,6 +1327,7 @@ export default function App() {
       {showAppealModal && user && <AppealModal user={user} profile={profile} onClose={() => setShowAppealModal(false)} />}
       {showReportModal && user && <ReportModal user={user} profile={profile} initialTarget={reportInitialTarget} onClose={() => setShowReportModal(false)} />}
       {showSupportChat && <SupportChatModal user={user} profile={profile} onClose={() => setShowSupportChat(false)} />}
+      {showLeaderboard && <LeaderboardModal currentUser={user} onSelectPlayer={(p) => { setShowLeaderboard(false); setViewedPlayer({ targetUserId: p.id, fallbackProfile: p }); }} onClose={() => setShowLeaderboard(false)} />}
       {showLeaderboard && <LeaderboardModal currentUser={user} onSelectPlayer={(p) => { setShowLeaderboard(false); setViewedPlayer({ targetUserId: p.id, fallbackProfile: p }); }} onClose={() => setShowLeaderboard(false)} />}
       {showLeaderboard && (
           currentUser={user}
