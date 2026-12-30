@@ -1600,7 +1600,6 @@ export default function App() {
               <div>
                 <div style={{ fontSize: 10, fontWeight: 900, color: '#8b8882', letterSpacing: '0.08em', padding: '0 10px 6px' }}>SOCIAL & STATS</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                                    <button onClick={() => setShowBlog(true)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#81b64c', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
                                       <button onClick={() => { if (requireAuth()) setShowInbox(true); }} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: unreadInboxCount > 0 ? '#60a5fa' : '#dcdad5', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
                     <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span>📨</span><span>My Inbox</span></span>
                     {unreadInboxCount > 0 && (
