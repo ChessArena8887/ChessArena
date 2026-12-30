@@ -16,6 +16,7 @@ import PlayerProfileModal from './PlayerProfileModal';
 import SupportChatModal from './SupportChatModal';
 import LeaderboardModal from './LeaderboardModal';
 import SpectateModal from './SpectateModal';
+import ClubsModal from './ClubsModal';
 import {
   START_FEN, BOARD_THEMES, BOTS, PIECE_ICONS,
   getMaterialStats, getEvalScore, playSound, chooseBotMove,
@@ -115,6 +116,7 @@ export default function App() {
   const [showSupportChat, setShowSupportChat] = useState(false);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [showSpectateModal, setShowSpectateModal] = useState(false);
+  const [showClubs, setShowClubs] = useState(false);
   const [liveGames, setLiveGames] = useState([]);
   const [spectatePlayers, setSpectatePlayers] = useState(null);
   const [spectatorCount, setSpectatorCount] = useState(0);
@@ -1350,6 +1352,7 @@ export default function App() {
           <button onClick={() => setShowLeaderboard(true)} style={{ background: '#302e2b', color: '#f7c631', border: '1px solid #45423d', borderRadius: 8, padding: '7px 12px', cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>?? Leaderboard</button>
           <button onClick={() => { if (requireAuth()) setShowCustomPos(true); }} style={{ background: '#302e2b', color: '#dcdad5', border: '1px solid #45423d', borderRadius: 8, padding: '7px 12px', cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>🛠️ Custom Position</button>
           <button onClick={() => { if (requireAuth()) setShowStats(true); }} style={{ background: '#302e2b', color: '#dcdad5', border: '1px solid #45423d', borderRadius: 8, padding: '7px 12px', cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>📊 Stats</button>
+          <button onClick={() => { if (requireAuth()) setShowClubs(true); }} style={{ background: '#302e2b', color: '#81b64c', border: '1px solid #45423d', borderRadius: 8, padding: '7px 12px', cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>🏛️ Community</button>
           <button onClick={() => { if (requireAuth()) setShowFriends(true); }} style={{ background: '#302e2b', color: '#dcdad5', border: '1px solid #45423d', borderRadius: 8, padding: '7px 12px', cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>👥 Friends</button>
           <button onClick={() => { if (requireAuth()) { setReportInitialTarget(''); setShowReportModal(true); } }} style={{ background: '#302e2b', color: '#ff6b6b', border: '1px solid #45423d', borderRadius: 8, padding: '7px 12px', cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>🚨 Report</button>
 
@@ -1416,6 +1419,7 @@ export default function App() {
       )}
       {showCustomPos && <CustomPositionModal themeKey={themeKey} onStartCustomGame={startCustomPositionGame} onClose={() => setShowCustomPos(false)} />}
       {showStats && <StatsModal user={user} profile={profile} onReviewSavedGame={handleOpenSavedReview} onClose={() => setShowStats(false)} />}
+      {showClubs && <ClubsModal user={user} profile={profile} onSelectPlayer={(p) => { setShowClubs(false); setViewedPlayer({ targetUserId: p.id, fallbackProfile: p }); }} onClose={() => setShowClubs(false)} />}
       {showFriends && (
         <FriendsModal
           user={user}
