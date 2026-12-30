@@ -218,6 +218,8 @@ io.on('connection', (socket) => {
     }
   });
 
+  socket.on('resetChatStrikes', ({ userId }) => { if (userId) chatOffensesByUser.delete(userId); });
+
   socket.on('cancelRandom', () => {
     removeFromQueues(socket.id);
   });
