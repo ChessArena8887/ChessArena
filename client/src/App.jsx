@@ -2119,6 +2119,12 @@ export default function App() {
         )}
         </main>
       </div>
+      <footer style={{ position: 'relative', zIndex: 2, background: '#1f1e1b', borderTop: '1px solid #1a1917', padding: '10px 18px', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 16, fontSize: 12, color: '#9b9892' }}>
+        <span>♞ ChessArena</span>
+        <a href="/privacy.html" target="_blank" rel="noreferrer" style={{ color: '#81b64c', textDecoration: 'none', fontWeight: 700 }}>Privacy Policy</a>
+        <span>•</span>
+        <a href="/terms.html" target="_blank" rel="noreferrer" style={{ color: '#81b64c', textDecoration: 'none', fontWeight: 700 }}>Terms of Service</a>
+      </footer>
     </div>
   );
 }
