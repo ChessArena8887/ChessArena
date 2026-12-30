@@ -409,7 +409,7 @@ export default function App() {
   const triggerSound = (type) => { if (soundOn) playSound(type); };
   const clearSelection = () => { setSelectedSquare(''); setOptionSquares({}); };
 
-  useEffect(() => { moveListEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [moves]);
+  useEffect(() => { const el = moveListEndRef.current?.parentElement; if (el) el.scrollTop = el.scrollHeight; }, [moves]);
 
   useEffect(() => {
     if (!analyzeMode) return;
