@@ -107,7 +107,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState({
     username: '', avatar_url: '♟', country: '🇺🇸',
-    role: 'player', is_banned: false, ban_reason: '', unappealable_ban: false,
+    role: 'player', is_banned: false, ban_reason: '', unappealable_ban: false, ban_expires_at: null,
     fair_play_flagged: false, flag_reason: '',
     elo: 800, bullet_elo: 800, blitz_elo: 800, rapid_elo: 800,
     wins: 0, losses: 0, draws: 0,
@@ -206,10 +206,22 @@ export default function App() {
     const defaultName = authUser.user_metadata?.full_name || authUser.email?.split('@')[0] || 'Player';
     const { data } = await supabase.from('profiles').select('*').eq('id', authUser.id).maybeSingle();
     if (data) {
+      if (data.is_banned && data.ban_expires_at && new Date(data.ban_expires_at).getTime() <= Date.now()) {
+        data.is_banned = false;
+        data.ban_reason = '';
+        data.unappealable_ban = false;
+        data.ban_expires_at = null;
+        await supabase.from('profiles').update({
+          is_banned: false,
+          ban_reason: '',
+          unappealable_ban: false,
+          ban_expires_at: null,
+        }).eq('id', authUser.id);
+      }
       const streakInfo = computeNextDailyStreak(data);
       const merged = {
         avatar_url: '♟', country: '🇺🇸', username: defaultName,
-        role: 'player', is_banned: false, ban_reason: '', unappealable_ban: false,
+        role: 'player', is_banned: false, ban_reason: '', unappealable_ban: false, ban_expires_at: null,
         fair_play_flagged: false, flag_reason: '',
         bullet_elo: data.elo ?? 800, blitz_elo: data.elo ?? 800, rapid_elo: data.elo ?? 800,
         brilliant_count: 0, great_count: 0, best_count: 0, tricky_count: 0, miss_count: 0,
@@ -231,7 +243,7 @@ export default function App() {
       const today = getLocalDateKey(0);
       const fresh = {
         id: authUser.id, username: defaultName, avatar_url: '♟', country: '🇺🇸',
-        role: 'player', is_banned: false, ban_reason: '', unappealable_ban: false,
+        role: 'player', is_banned: false, ban_reason: '', unappealable_ban: false, ban_expires_at: null,
         fair_play_flagged: false, flag_reason: '',
         elo: 800, bullet_elo: 800, blitz_elo: 800, rapid_elo: 800,
         wins: 0, losses: 0, draws: 0,
@@ -1378,7 +1390,7 @@ export default function App() {
       {user && profile?.is_banned && (
         <div style={{ position: 'relative', zIndex: 3, background: profile?.unappealable_ban ? '#7f1d1d' : '#ca3431', color: '#fff', padding: '10px 16px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 12, fontWeight: 800, fontSize: 13 }}>
           <span>
-            {profile?.unappealable_ban ? '⛔ Permanently banned (unappealable)' : '🔨 Your account is suspended by ChessArena Staff.'} Reason: {profile.ban_reason || 'Rule violation'}
+            {profile?.unappealable_ban ? '⛔ Permanently banned (unappealable)' : '🔨 Your account is suspended by ChessArena Staff.'} Reason: {profile.ban_reason || 'Rule violation'}{profile.ban_expires_at ? ' • Ends: ' + new Date(profile.ban_expires_at).toLocaleString() : ''}
           </span>
           {!profile?.unappealable_ban && (
             <button onClick={() => setShowAppealModal(true)} style={{ background: '#fff', color: '#ca3431', border: 'none', borderRadius: 6, padding: '5px 12px', fontWeight: 900, fontSize: 12, cursor: 'pointer' }}>

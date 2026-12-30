@@ -13,6 +13,7 @@ export default function StaffModal({ user, profile, onClose }) {
 
   const [targetUsername, setTargetUsername] = useState('');
   const [actionReason, setActionReason] = useState('');
+  const [banDurationHours, setBanDurationHours] = useState('24'); // '1' | '24' | '72' | '168' | '720' | 'perm'
   const [feedback, setFeedback] = useState('');
   const [reportNotes, setReportNotes] = useState({});
   const [ticketReplies, setTicketReplies] = useState({});
@@ -34,7 +35,7 @@ export default function StaffModal({ user, profile, onClose }) {
       supabase.from('profiles').select('id, username, role, avatar_url, elo').in('role', ['owner', 'head_of_staff', 'mod']),
       supabase.from('profiles').select('id, username, avatar_url, elo, bullet_elo, blitz_elo, rapid_elo, flag_reason').eq('fair_play_flagged', true),
       supabase.from('support_tickets').select('*').eq('status', 'open').order('created_at', { ascending: true }),
-      supabase.from('profiles').select('id, username, avatar_url, ban_reason, unappealable_ban, elo').eq('is_banned', true),
+      supabase.from('profiles').select('id, username, avatar_url, ban_reason, unappealable_ban, ban_expires_at, elo').eq('is_banned', true),
       supabase.from('player_reports').select('*').eq('status', 'pending').order('created_at', { ascending: false }),
       supabase.from('mod_logs').select('*').order('created_at', { ascending: false }).limit(25),
     ]);
@@ -118,6 +119,7 @@ export default function StaffModal({ user, profile, onClose }) {
       is_banned: false,
       ban_reason: '',
       unappealable_ban: false,
+      ban_expires_at: null,
     }).eq('id', targetUser.id);
 
     await supabase
@@ -266,7 +268,23 @@ export default function StaffModal({ user, profile, onClose }) {
               <div style={{ background: '#302e2b', border: '1px solid #45423d', borderRadius: 10, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ fontWeight: 800, fontSize: 14 }}>Target Player Action</div>
                 <input value={targetUsername} onChange={(e) => setTargetUsername(e.target.value)} placeholder="Exact player username..." style={{ padding: '9px 12px', borderRadius: 6, background: '#262522', border: '1px solid #45423d', color: '#fff', fontSize: 13 }} />
-                <input value={actionReason} onChange={(e) => setActionReason(e.target.value)} placeholder="Reason (shown to player if banned)..." style={{ padding: '9px 12px', borderRadius: 6, background: '#262522', border: '1px solid #45423d', color: '#fff', fontSize: 13 }} />
+                                <input value={actionReason} onChange={(e) => setActionReason(e.target.value)} placeholder="Reason (shown to player if banned)..." style={{ padding: '9px 12px', borderRadius: 6, background: '#262522', border: '1px solid #45423d', color: '#fff', fontSize: 13 }} />
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: '#bab8b2' }}>⏱️ Ban Duration:</span>
+                  <select
+                    value={banDurationHours}
+                    onChange={(e) => setBanDurationHours(e.target.value)}
+                    style={{ padding: '7px 10px', borderRadius: 6, background: '#262522', border: '1px solid #45423d', color: '#f7c631', fontSize: 12, fontWeight: 800 }}
+                  >
+                    <option value="1">1 Hour</option>
+                    <option value="24">24 Hours (1 Day)</option>
+                    <option value="72">3 Days</option>
+                    <option value="168">7 Days (1 Week)</option>
+                    <option value="720">30 Days</option>
+                    <option value="perm">Permanent (No Expiry)</option>
+                  </select>
+                </div>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   <button onClick={() => handleBanUser(false)} style={{ background: '#ca3431', color: '#fff', border: 'none', borderRadius: 6, padding: '8px 14px', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>🔨 Ban Account</button>
@@ -298,7 +316,7 @@ export default function StaffModal({ user, profile, onClose }) {
               <div key={b.id} style={{ background: '#302e2b', border: '1px solid #45423d', borderRadius: 8, padding: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
                 <div>
                   <div style={{ fontWeight: 800, fontSize: 14 }}>{b.username} {b.unappealable_ban && <span style={{ color: '#ff6b6b', fontSize: 11 }}>(PERMANENT)</span>}</div>
-                  <div style={{ fontSize: 12, color: '#bab8b2' }}>Reason: {b.ban_reason || 'Rule violation'}</div>
+                  <div style={{ fontSize: 12, color: '#bab8b2' }}>Reason: {b.ban_reason || 'Rule violation'} {b.ban_expires_at ? • Expires:  : ''}</div>
                 </div>
                 <button onClick={() => handleUnban(b)} style={{ background: '#81b64c', color: '#fff', border: 'none', borderRadius: 6, padding: '7px 12px', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>Unban Account</button>
               </div>
