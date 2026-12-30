@@ -15,6 +15,7 @@ import ReportModal from './ReportModal';
 import PlayerProfileModal from './PlayerProfileModal';
 import SupportChatModal from './SupportChatModal';
 import LeaderboardModal from './LeaderboardModal';
+import SpectateModal from './SpectateModal';
 import {
   START_FEN, BOARD_THEMES, BOTS, PIECE_ICONS,
   getMaterialStats, getEvalScore, playSound, chooseBotMove,
@@ -113,6 +114,10 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [showSupportChat, setShowSupportChat] = useState(false);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
+  const [showSpectateModal, setShowSpectateModal] = useState(false);
+  const [liveGames, setLiveGames] = useState([]);
+  const [spectatePlayers, setSpectatePlayers] = useState(null);
+  const [spectatorCount, setSpectatorCount] = useState(0);
   const [showPuzzles, setShowPuzzles] = useState(false);
   const [showFriends, setShowFriends] = useState(false);
   const [showStats, setShowStats] = useState(false);
@@ -441,6 +446,51 @@ export default function App() {
 
   useEffect(() => {
     socket.on('searching', () => setScreen('searching'));
+    socket.on('liveGamesList', (list) => setLiveGames(list || []));
+    socket.on('spectatorCount', (cnt) => setSpectatorCount(cnt || 0));
+    socket.on('spectateError', (msg) => alert(msg));
+    socket.on('spectateStarted', ({ roomId: rId, fen: curFen, history, time: curTime, white, black, spectators }) => {
+      const g = new Chess();
+      const fens = [START_FEN];
+      for (const san of (history || [])) {
+        g.move(san);
+        fens.push(g.fen());
+      }
+      onlineGameRef.current = g;
+      ratingAppliedRef.current = true;
+      setShadowBotMatch(false);
+      setEloChange(null);
+      setChatMessages([]);
+      clearSelection();
+      setPremove(null);
+      setAnalyzeMode(false);
+      setAnalysisData(null);
+      setSandboxLine([]);
+      setViewIndex(0);
+      setFenHistory(fens);
+      fenHistoryRef.current = fens;
+      setPendingPromotion(null);
+      setLastMove(null);
+
+      setMode('spectate');
+      modeRef.current = 'spectate';
+      setRoomId(rId);
+      roomIdRef.current = rId;
+      setColor('w');
+      colorRef.current = 'w';
+      setSpectatePlayers({ w: white, b: black });
+      setSpectatorCount(spectators || 1);
+      setOpponentProfile(black);
+      setOpponentElo(black?.elo || 800);
+      setTurn(curFen.split(' ')[1] || 'w');
+      setFen(curFen);
+      setMoves(history || []);
+      movesRef.current = history || [];
+      setTime(curTime);
+      setStatus('');
+      setShowSpectateModal(false);
+      setScreen('game');
+    });
 
     socket.on('matchStarted', ({ roomId: rId, color: assignedColor, fen: startFen, time: initTime, opponentElo: oppRating, opponentProfile: oppProf }) => {
       onlineGameRef.current = new Chess();
@@ -591,7 +641,7 @@ export default function App() {
     socket.on('roomFull', () => { setScreen('lobby'); alert('Room is full!'); });
 
     return () => {
-      socket.off('searching'); socket.off('matchStarted'); socket.off('boardState');
+      socket.off('searching'); socket.off('liveGamesList'); socket.off('spectatorCount'); socket.off('spectateError'); socket.off('spectateStarted'); socket.off('matchStarted'); socket.off('boardState');
       socket.off('clockUpdate'); socket.off('drawOffered'); socket.off('drawCleared'); socket.off('drawDeclined'); socket.off('rematchRequested'); socket.off('rematchUnavailable'); socket.off('chatMessage'); socket.off('matchResult');
       socket.off('gameAborted'); socket.off('gameOver'); socket.off('roomFull');
     };
@@ -1063,6 +1113,7 @@ export default function App() {
   };
 
   const handleResign = () => {
+    if (mode === 'spectate') { socket.emit('leaveSpectate', { roomId }); setSpectatePlayers(null); setScreen('lobby'); return; }
     if (mode === 'online' && !status) {
       if (moves.length === 0) {
         socket.emit('abortGame', { roomId });
@@ -1295,6 +1346,7 @@ export default function App() {
           </div>
 
           <button onClick={() => setShowPuzzles(true)} style={{ background: '#302e2b', color: '#81b64c', border: '1px solid #45423d', borderRadius: 8, padding: '7px 12px', cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>🧩 Puzzles</button>
+          <button onClick={() => setShowSpectateModal(true)} style={{ background: '#302e2b', color: '#60a5fa', border: '1px solid #45423d', borderRadius: 8, padding: '7px 12px', cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>👁️ Watch Live{liveGames.length > 0 ? ` ()` : ''}</button>
           <button onClick={() => setShowLeaderboard(true)} style={{ background: '#302e2b', color: '#f7c631', border: '1px solid #45423d', borderRadius: 8, padding: '7px 12px', cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>?? Leaderboard</button>
           <button onClick={() => { if (requireAuth()) setShowCustomPos(true); }} style={{ background: '#302e2b', color: '#dcdad5', border: '1px solid #45423d', borderRadius: 8, padding: '7px 12px', cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>🛠️ Custom Position</button>
           <button onClick={() => { if (requireAuth()) setShowStats(true); }} style={{ background: '#302e2b', color: '#dcdad5', border: '1px solid #45423d', borderRadius: 8, padding: '7px 12px', cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>📊 Stats</button>
@@ -1535,7 +1587,7 @@ export default function App() {
                     ...boardOptions,
                     position: displayedFen,
                     boardOrientation: color === 'w' ? 'white' : 'black',
-                    allowDragging: (analyzeMode || !status) && !pendingPromotion,
+                    allowDragging: mode !== 'spectate' && (analyzeMode || !status) && !pendingPromotion,
                     squareStyles: combinedSquareStyles,
                     onSquareClick: handleSquareClick,
                     onPieceDrag: ({ square }) => { if ((analyzeMode || !status) && !pendingPromotion) getMoveOptions(square); },
@@ -1761,7 +1813,7 @@ export default function App() {
                       )
                     )}
                     <button onClick={handleResign} style={{ width: '100%', padding: '10px 16px', background: moves.length === 0 ? '#302e2b' : '#3b2424', color: moves.length === 0 ? '#dcdad5' : '#ff6b6b', border: `1px solid ${moves.length === 0 ? '#45423d' : '#ca3431'}`, borderRadius: 6, fontWeight: 800, cursor: 'pointer' }}>
-                    {moves.length === 0 ? '🚫 Abort Game (No Rating Change)' : '🏳️ Resign Match'}
+                    {mode === 'spectate' ? ('👁️ Leave Spectating (' + spectatorCount + ' watching)') : moves.length === 0 ? '🚫 Abort Game (No Rating Change)' : '🏳️ Resign Match'}
                   </button>
                   </div>
                 )}
