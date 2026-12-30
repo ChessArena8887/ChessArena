@@ -23,6 +23,16 @@ const COUNTRY_OPTIONS = [
 ];
 
 export default function SettingsModal({
+  user,
+  profile,
+  soundOn,
+  onToggleSound,
+  focusMode,
+  onToggleFocusMode,
+  onOpenSupport,
+  onSaveProfile,
+  onClose,
+}) {
   const [titleChoice, setTitleChoice] = useState('NM');
   const [fedId, setFedId] = useState('');
   const [titleNotes, setTitleNotes] = useState('');
@@ -81,16 +91,6 @@ export default function SettingsModal({
     setSubmittingTitle(false);
   };
 
-  user,
-  profile,
-  soundOn,
-  onToggleSound,
-  focusMode,
-  onToggleFocusMode,
-  onOpenSupport,
-  onSaveProfile,
-  onClose,
-}) {
   const defaultName = profile?.username || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Player';
   const [username, setUsername] = useState(defaultName);
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url || '♟');
