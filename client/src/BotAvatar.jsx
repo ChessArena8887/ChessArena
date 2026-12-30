@@ -2,103 +2,117 @@ export default function BotAvatar({ bot, size = 44 }) {
   const uid = String(bot?.id || bot?.name || 'bot').replace(/[^a-zA-Z0-9]/g, '');
   const elo = Number(bot?.elo) || 800;
 
-  // Distinct character designs per rating tier
-  let palette = {
-    bgTop: '#2563eb',
-    bgBot: '#0f172a',
-    skinLight: '#f8d0b0',
-    skinShadow: '#d99b72',
-    hairMain: '#292524',
-    hairHighlight: '#57534e',
-    eyeColor: '#1d4ed8',
-    outfitMain: '#1e3a8a',
-    outfitAccent: '#3b82f6',
-    style: 'casual',
+  // Original ChessArena stylized 3/4-view illustrated characters
+  let char = {
+    skin: '#f6c3a4',
+    skinShade: '#e39e7a',
+    noseShade: '#df8a68',
+    hair: '#3a3532',
+    hairLight: '#524b47',
+    sweater: '#5c3420',
+    sweaterRib: '#462616',
+    beard: true,
+    glasses: false,
+    headband: false,
+    crown: false,
+    hairStyle: 'curly',
   };
 
   if (elo <= 400) {
-    // Cheerful young beginner in warm hoodie & backwards cap
-    palette = {
-      bgTop: '#4d7c0f',
-      bgBot: '#142608',
-      skinLight: '#fbd3b4',
-      skinShadow: '#dfa278',
-      hairMain: '#78350f',
-      hairHighlight: '#b45309',
-      eyeColor: '#15803d',
-      outfitMain: '#365314',
-      outfitAccent: '#84cc16',
-      style: 'cap',
+    // Warm bearded beginner in brown knit turtleneck (inspired by your reference style)
+    char = {
+      skin: '#f7c5a6',
+      skinShade: '#e29f7c',
+      noseShade: '#dd8562',
+      hair: '#363230',
+      hairLight: '#4e4845',
+      sweater: '#5c331e',
+      sweaterRib: '#452414',
+      beard: true,
+      glasses: false,
+      headband: false,
+      crown: false,
+      hairStyle: 'wavy_receding',
     };
   } else if (elo <= 750) {
-    // Studio streamer / gamer with over-ear headset & fade haircut
-    palette = {
-      bgTop: '#0369a1',
-      bgBot: '#082f49',
-      skinLight: '#e6b18a',
-      skinShadow: '#b97c54',
-      hairMain: '#18181b',
-      hairHighlight: '#3f3f46',
-      eyeColor: '#0284c7',
-      outfitMain: '#1e293b',
-      outfitAccent: '#38bdf8',
-      style: 'headset',
+    // Energetic young tactician with swept auburn hair & teal crewneck
+    char = {
+      skin: '#f2be9c',
+      skinShade: '#d9966e',
+      noseShade: '#d67e5c',
+      hair: '#8a3b1b',
+      hairLight: '#ab4e28',
+      sweater: '#1e5c6b',
+      sweaterRib: '#154450',
+      beard: false,
+      glasses: false,
+      headband: true,
+      crown: false,
+      hairStyle: 'swept',
     };
   } else if (elo <= 1100) {
-    // Club tactician with tortoiseshell glasses & collared sweater
-    palette = {
-      bgTop: '#6d28d9',
-      bgBot: '#1e1b4b',
-      skinLight: '#f3c6a5',
-      skinShadow: '#c98e67',
-      hairMain: '#3b2f2f',
-      hairHighlight: '#6b5344',
-      eyeColor: '#4f46e5',
-      outfitMain: '#312e81',
-      outfitAccent: '#a78bfa',
-      style: 'glasses',
+    // Thoughtful analyst with thick round glasses & olive turtleneck
+    char = {
+      skin: '#dfa27c',
+      skinShade: '#be7d58',
+      noseShade: '#b86845',
+      hair: '#222021',
+      hairLight: '#3a3739',
+      sweater: '#3f5732',
+      sweaterRib: '#2e4024',
+      beard: false,
+      glasses: true,
+      headband: false,
+      crown: false,
+      hairStyle: 'pompadour',
     };
   } else if (elo <= 1450) {
-    // Tournament player in sharp blazer & side-parted hair
-    palette = {
-      bgTop: '#b45309',
-      bgBot: '#271203',
-      skinLight: '#c68b63',
-      skinShadow: '#8d5534',
-      hairMain: '#0f0f0f',
-      hairHighlight: '#2e2e2e',
-      eyeColor: '#78350f',
-      outfitMain: '#1c1917',
-      outfitAccent: '#f59e0b',
-      style: 'blazer',
+    // Seasoned club veteran with silver-streaked beard & burgundy sweater
+    char = {
+      skin: '#f0bfa0',
+      skinShade: '#d49572',
+      noseShade: '#cf7d5c',
+      hair: '#4a4e54',
+      hairLight: '#737982',
+      sweater: '#6b2432',
+      sweaterRib: '#4f1823',
+      beard: true,
+      glasses: false,
+      headband: false,
+      crown: false,
+      hairStyle: 'full_wave',
     };
   } else if (elo <= 1850) {
-    // International Master in tailored turtleneck & intense gaze
-    palette = {
-      bgTop: '#b91c1c',
-      bgBot: '#2a0808',
-      skinLight: '#f1c29f',
-      skinShadow: '#c2855c',
-      hairMain: '#1f2937',
-      hairHighlight: '#4b5563',
-      eyeColor: '#991b1b',
-      outfitMain: '#18181b',
-      outfitAccent: '#ef4444',
-      style: 'master',
+    // Sharp tournament contender in navy turtleneck & dark swept hair
+    char = {
+      skin: '#c48660',
+      skinShade: '#9e623f',
+      noseShade: '#995232',
+      hair: '#171617',
+      hairLight: '#2e2c2e',
+      sweater: '#223354',
+      sweaterRib: '#16223b',
+      beard: false,
+      glasses: true,
+      headband: false,
+      crown: false,
+      hairStyle: 'swept',
     };
   } else {
-    // Grandmaster / Engine Boss in gold-trimmed suit & emerald glow
-    palette = {
-      bgTop: '#1f241d',
-      bgBot: '#090a09',
-      skinLight: '#e2e8f0',
-      skinShadow: '#94a3b8',
-      hairMain: '#09090b',
-      hairHighlight: '#81b64c',
-      eyeColor: '#81b64c',
-      outfitMain: '#111827',
-      outfitAccent: '#f7c631',
-      style: 'grandmaster',
+    // Grandmaster Boss in charcoal turtleneck, white beard & subtle gold crown
+    char = {
+      skin: '#e8baa0',
+      skinShade: '#c79072',
+      noseShade: '#c27a5b',
+      hair: '#d4d4d8',
+      hairLight: '#f4f4f5',
+      sweater: '#2c302b',
+      sweaterRib: '#1c1f1b',
+      beard: true,
+      glasses: false,
+      headband: false,
+      crown: true,
+      hairStyle: 'full_wave',
     };
   }
 
@@ -107,145 +121,141 @@ export default function BotAvatar({ bot, size = 44 }) {
       style={{
         width: size,
         height: size,
-        borderRadius: Math.round(size * 0.22),
+        borderRadius: Math.round(size * 0.2),
+        background: '#262522',
+        border: elo >= 1900 ? '1.5px solid #f7c631' : '1px solid #3a3834',
         overflow: 'hidden',
         flexShrink: 0,
-        border: elo >= 1900 ? '1.5px solid #f7c631' : '1px solid rgba(255,255,255,0.16)',
-        boxShadow: '0 4px 12px rgba(0,0,0,0.45)',
-        background: palette.bgBot,
       }}
     >
       <svg viewBox="0 0 100 100" width={size} height={size} style={{ display: 'block' }}>
         <defs>
-          <radialGradient id={`bg_${uid}`} cx="50%" cy="30%" r="75%">
-            <stop offset="0%" stopColor={palette.bgTop} />
-            <stop offset="100%" stopColor={palette.bgBot} />
-          </radialGradient>
-          <linearGradient id={`skin_${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={palette.skinLight} />
-            <stop offset="100%" stopColor={palette.skinShadow} />
+          <linearGradient id={`skin34_${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor={char.skin} />
+            <stop offset="100%" stopColor={char.skinShade} />
           </linearGradient>
-          <linearGradient id={`hair_${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor={palette.hairHighlight} />
-            <stop offset="100%" stopColor={palette.hairMain} />
-          </linearGradient>
-          <linearGradient id={`coat_${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor={palette.outfitAccent} />
-            <stop offset="35%" stopColor={palette.outfitMain} />
-            <stop offset="100%" stopColor="#09090b" />
+          <linearGradient id={`beard34_${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor={char.hairLight} />
+            <stop offset="100%" stopColor={char.hair} />
           </linearGradient>
         </defs>
 
-        {/* Studio Backdrop + Subtle Rim Glow */}
-        <rect width="100" height="100" fill={`url(#bg_${uid})`} />
-        <circle cx="50" cy="42" r="34" fill="#ffffff" opacity="0.06" />
+        {/* Clean dark charcoal backdrop */}
+        <rect width="100" height="100" fill="#262522" />
 
-        {/* Shoulders & Layered Jacket / Collar */}
-        <path d="M12 100 C12 74, 88 74, 88 100 Z" fill={`url(#coat_${uid})`} />
-        {/* Shirt V-neck / Collar folds */}
-        <polygon points="36,75 50,94 64,75" fill="#f8fafc" opacity="0.9" />
-        <polygon points="35,74 43,92 50,86" fill={palette.outfitMain} />
-        <polygon points="65,74 57,92 50,86" fill={palette.outfitMain} />
-        {elo >= 1450 && (
-          <polygon points="48,84 52,84 53,100 47,100" fill={palette.outfitAccent} />
-        )}
+        {/* Knit Sweater / Shoulders (3/4 angle) */}
+        <path d="M14 100 C16 80, 32 74, 52 74 C72 74, 84 82, 86 100 Z" fill={char.sweater} />
+        {/* Ribbed Turtleneck Collar */}
+        <path d="M36 69 L63 66 L66 78 C55 82, 42 82, 34 78 Z" fill={char.sweaterRib} />
+        <line x1="42" y1="69" x2="41" y2="79" stroke="#000000" strokeOpacity="0.22" strokeWidth="1.8" />
+        <line x1="49" y1="68" x2="49" y2="80" stroke="#000000" strokeOpacity="0.22" strokeWidth="1.8" />
+        <line x1="56" y1="67" x2="57" y2="79" stroke="#000000" strokeOpacity="0.22" strokeWidth="1.8" />
 
-        {/* Neck with Chin Shadow */}
-        <path d="M41 60 L59 60 L60 77 C54 81, 46 81, 40 77 Z" fill={`url(#skin_${uid})`} />
-        <ellipse cx="50" cy="64" rx="9" ry="4" fill="#000000" opacity="0.18" />
+        {/* Neck (angled slightly left for 3/4 perspective) */}
+        <path d="M39 55 L61 52 L63 68 C54 71, 44 71, 38 69 Z" fill={`url(#skin34_${uid})`} />
 
-        {/* Ears with Inner Ear Shading */}
-        <ellipse cx="29" cy="46" rx="4.2" ry="6.5" fill={palette.skinShadow} />
-        <ellipse cx="71" cy="46" rx="4.2" ry="6.5" fill={palette.skinShadow} />
-
-        {/* Sculpted Face / Jawline */}
-        <path
-          d="M30 34 C30 20, 70 20, 70 34 L69 48 C68 60, 58 66, 50 66 C42 66, 32 60, 31 48 Z"
-          fill={`url(#skin_${uid})`}
-        />
-
-        {/* Nose Bridge & Subtle Shadow */}
-        <path d="M50 39 L48 50 L52 51" fill="none" stroke={palette.skinShadow} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-
-        {/* Detailed Eyes (Sclera, Colored Iris, Pupil, Catchlight) */}
-        <g>
-          {/* Left Eye */}
-          <ellipse cx="40.5" cy="43.5" rx="4.6" ry="3.1" fill="#ffffff" />
-          <circle cx="40.8" cy="43.5" r="2.3" fill={palette.eyeColor} />
-          <circle cx="40.8" cy="43.5" r="1.1" fill="#09090b" />
-          <circle cx="41.6" cy="42.6" r="0.7" fill="#ffffff" />
-
-          {/* Right Eye */}
-          <ellipse cx="59.5" cy="43.5" rx="4.6" ry="3.1" fill="#ffffff" />
-          <circle cx="59.2" cy="43.5" r="2.3" fill={palette.eyeColor} />
-          <circle cx="59.2" cy="43.5" r="1.1" fill="#09090b" />
-          <circle cx="60.0" cy="42.6" r="0.7" fill="#ffffff" />
-        </g>
-
-        {/* Expressive Eyebrows */}
-        <path
-          d={elo >= 1500 ? 'M35 38.5 Q40.5 37 45.5 39.5' : 'M35 38 Q40.5 35.8 45.5 38'}
-          fill="none"
-          stroke={palette.hairMain}
-          strokeWidth="2.4"
-          strokeLinecap="round"
-        />
-        <path
-          d={elo >= 1500 ? 'M65 38.5 Q59.5 37 54.5 39.5' : 'M65 38 Q59.5 35.8 54.5 38'}
-          fill="none"
-          stroke={palette.hairMain}
-          strokeWidth="2.4"
-          strokeLinecap="round"
-        />
-
-        {/* Mouth & Lip Shading */}
-        <path
-          d={elo >= 1500 ? 'M43 56.5 Q50 58.5 57 55.5' : 'M43 55.5 Q50 60 57 55.5'}
-          fill="none"
-          stroke="#7c2d12"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-        />
-        <path d="M46 59.5 Q50 60.8 54 59.5" fill="none" stroke={palette.skinShadow} strokeWidth="1.4" strokeLinecap="round" />
-
-        {/* Sculpted Hair & Tier Accessories */}
-        {palette.style === 'cap' && (
-          <g>
-            <path d="M29 35 C29 17, 71 17, 71 35 C63 30, 37 30, 29 35 Z" fill="#eab308" />
-            <path d="M34 31 L76 33 C77 35, 74 37, 68 36 L34 34 Z" fill="#ca8a04" />
-          </g>
-        )}
-
-        {palette.style === 'headset' && (
-          <g>
-            <path d="M29 36 C29 17, 71 17, 71 36 C63 27, 45 26, 29 36 Z" fill={`url(#hair_${uid})`} />
-            <path d="M25 42 C25 14, 75 14, 75 42" fill="none" stroke="#334155" strokeWidth="4.5" />
-            <rect x="21" y="37" width="7" height="16" rx="3.5" fill="#0f172a" stroke="#38bdf8" strokeWidth="1.5" />
-            <rect x="72" y="37" width="7" height="16" rx="3.5" fill="#0f172a" stroke="#38bdf8" strokeWidth="1.5" />
-          </g>
-        )}
-
-        {palette.style === 'glasses' && (
-          <g>
-            <path d="M29 36 C28 16, 72 16, 71 36 C64 26, 38 25, 29 36 Z" fill={`url(#hair_${uid})`} />
-            <rect x="33.5" y="39.5" width="13.5" height="8.5" rx="2.5" fill="#ffffff" fillOpacity="0.12" stroke="#1e1b4b" strokeWidth="2" />
-            <rect x="53" y="39.5" width="13.5" height="8.5" rx="2.5" fill="#ffffff" fillOpacity="0.12" stroke="#1e1b4b" strokeWidth="2" />
-            <line x1="47" y1="43" x2="53" y2="43" stroke="#1e1b4b" strokeWidth="2" />
-          </g>
-        )}
-
-        {(palette.style === 'casual' || palette.style === 'blazer' || palette.style === 'master') && (
+        {/* Back Hair Silhouette */}
+        {char.hairStyle === 'wavy_receding' && (
           <path
-            d="M28 38 C27 16, 73 15, 72 38 C68 27, 56 24, 45 27 C37 29, 32 32, 28 38 Z"
-            fill={`url(#hair_${uid})`}
+            d="M40 20 C42 14, 52 14, 56 17 C63 16, 70 21, 69 27 C73 30, 72 37, 67 40 C69 44, 66 49, 62 50 L56 32 L38 26 Z"
+            fill={char.hairLight}
+          />
+        )}
+        {char.hairStyle === 'swept' && (
+          <path
+            d="M31 32 C28 19, 44 12, 62 17 C71 20, 73 31, 67 42 L58 31 L34 32 Z"
+            fill={char.hairLight}
+          />
+        )}
+        {char.hairStyle === 'pompadour' && (
+          <path
+            d="M30 33 C25 18, 41 10, 58 14 C69 17, 73 28, 67 42 L57 30 L33 33 Z"
+            fill={char.hairLight}
+          />
+        )}
+        {char.hairStyle === 'full_wave' && (
+          <path
+            d="M30 34 C28 16, 48 12, 64 18 C73 22, 73 34, 67 44 L57 31 L33 34 Z"
+            fill={char.hairLight}
           />
         )}
 
-        {palette.style === 'grandmaster' && (
-          <g>
-            <path d="M28 37 C28 16, 72 16, 72 37 C64 26, 36 26, 28 37 Z" fill={`url(#hair_${uid})`} />
-            <polygon points="34,22 39,11 46,18 50,9 54,18 61,11 66,22" fill="#f7c631" stroke="#b45309" strokeWidth="1" />
+        {/* 3/4 Sculpted Head */}
+        <path
+          d="M36 24 C42 18, 59 20, 63 31 L63 51 C61 61, 49 65, 41 62 C34 59, 32 49, 34 38 C34 31, 34 27, 36 24 Z"
+          fill={`url(#skin34_${uid})`}
+        />
+
+        {/* Sideburn Hair */}
+        <path d="M58 32 L64 31 L64 47 L57 48 Z" fill={char.hair} />
+
+        {/* Right Ear (prominent in 3/4 view) */}
+        <ellipse cx="64.5" cy="47.5" rx="4.6" ry="5.5" fill={char.skin} />
+        <path d="M63 45.5 Q66 47.5 63.5 50" fill="none" stroke={char.skinShade} strokeWidth="1.6" strokeLinecap="round" />
+
+        {/* Bold Stylized Eyebrows */}
+        <path d="M33 34.5 Q37.5 32 41.5 34.5 L41 38.5 Q37 37.5 33 38.5 Z" fill={char.hair} />
+        <path d="M45.5 34.5 Q51.5 32 56.5 35 L56 39 Q51 37.8 45.5 38.5 Z" fill={char.hair} />
+
+        {/* Expressive 3/4 Eyes */}
+        <ellipse cx="37.5" cy="42" rx="3.4" ry="2.7" fill="#ffffff" />
+        <circle cx="38.2" cy="42" r="1.8" fill="#1c1917" />
+        <circle cx="38.7" cy="41.3" r="0.6" fill="#ffffff" />
+
+        <ellipse cx="50" cy="42.5" rx="3.8" ry="2.9" fill="#ffffff" />
+        <circle cx="50.7" cy="42.5" r="2.0" fill="#1c1917" />
+        <circle cx="51.3" cy="41.8" r="0.65" fill="#ffffff" />
+
+        {/* Optional Glasses */}
+        {char.glasses && (
+          <g fill="none" stroke="#18181b" strokeWidth="2.1">
+            <rect x="32.5" y="38.5" width="10" height="7.5" rx="2.5" />
+            <rect x="44.8" y="38.8" width="11" height="7.8" rx="2.5" />
+            <line x1="42.5" y1="42" x2="44.8" y2="42" />
+            <line x1="55.8" y1="42" x2="62" y2="41" />
           </g>
+        )}
+
+        {/* Prominent Rosy 3/4 Nose */}
+        <path
+          d="M41 40 L36.5 49.5 C35.5 51.5, 38.5 53, 42.5 51.5"
+          fill={char.noseShade}
+          opacity="0.72"
+        />
+
+        {/* Mouth / Smile (when clean-shaven) */}
+        {!char.beard && (
+          <path d="M39 55.5 Q45 58.5 51 55" fill="none" stroke="#7c2d12" strokeWidth="2.1" strokeLinecap="round" />
+        )}
+
+        {/* Sculpted Full Beard & Mustache */}
+        {char.beard && (
+          <g>
+            {/* Beard Base */}
+            <path
+              d="M35 49 L58 46 L62 47 C62 56, 58 64, 52 65 C49 67, 45 67, 42 64 C38 66, 34 64, 33 59 Z"
+              fill={`url(#beard34_${uid})`}
+            />
+            {/* Friendly White Smile Inside Beard */}
+            <path d="M39.5 54.5 Q45.5 58 51.5 52.5" fill="none" stroke="#f8fafc" strokeWidth="2.1" strokeLinecap="round" />
+            {/* Voluminous Mustache Left & Right */}
+            <path
+              d="M41 49.5 C36 47.5, 29 50, 27 56 C26 60, 29 63, 33 61 C36 65, 41 64, 41 59 Z"
+              fill={char.hair}
+            />
+            <path
+              d="M40 49.5 C44 48, 49 48.5, 52 50.5 C48 52.5, 43 52.5, 40 51 Z"
+              fill={char.hair}
+            />
+          </g>
+        )}
+
+        {/* Optional Headband or Crown */}
+        {char.headband && (
+          <path d="M33 28 Q48 25 63 30" fill="none" stroke="#81b64c" strokeWidth="3.5" strokeLinecap="round" />
+        )}
+        {char.crown && (
+          <polygon points="36,21 39,13 45,18 49,11 53,18 59,13 61,21" fill="#f7c631" stroke="#92400e" strokeWidth="1" />
         )}
       </svg>
     </div>
