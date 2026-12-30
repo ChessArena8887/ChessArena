@@ -233,7 +233,7 @@ export default function StaffModal({ user, profile, onClose }) {
         <div style={{ padding: '16px 20px', background: '#1f1e1b', borderBottom: '1px solid #383632', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <h2 style={{ margin: 0, fontSize: 20, fontWeight: 900, color: isOwner ? '#f7c631' : '#60a5fa' }}>
-              {isOwner ? '👑 Owner & Staff Control Panel' : isHeadOfStaff ? '🎖️ Head of Staff Panel' : '🛡️ Moderator Panel'}
+              {isOwner ? '👑 Owner & Staff Control Panel' : isHeadOfStaff ? '🎖️ Head of Staff Panel' : '🛡️ Staff Panel'}
             </h2>
             <div style={{ fontSize: 12, color: '#9b9892', marginTop: 2 }}>Signed in as {actorName}</div>
           </div>
@@ -361,7 +361,7 @@ export default function StaffModal({ user, profile, onClose }) {
                   <button onClick={() => handleBanUser(true)} style={{ background: '#7f1d1d', color: '#fff', border: 'none', borderRadius: 6, padding: '8px 14px', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>⛔ Unappealable Ban</button>
                   {(isOwner || isHeadOfStaff) && (
                     <>
-                      <button onClick={() => handleRoleChange('mod')} style={{ background: '#3b82f6', color: '#fff', border: 'none', borderRadius: 6, padding: '8px 14px', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>🛡️ Promote Mod</button>
+                      <button onClick={() => handleRoleChange('mod')} style={{ background: '#3b82f6', color: '#fff', border: 'none', borderRadius: 6, padding: '8px 14px', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>🛡️ Promote Staff</button>
                       {isOwner && <button onClick={() => handleRoleChange('head_of_staff')} style={{ background: '#a855f7', color: '#fff', border: 'none', borderRadius: 6, padding: '8px 14px', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>🎖️ Promote Head of Staff</button>}
                       <button onClick={() => handleRoleChange('player')} style={{ background: '#3d3b37', color: '#dcdad5', border: 'none', borderRadius: 6, padding: '8px 14px', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>Demote to Player</button>
                     </>
@@ -374,7 +374,7 @@ export default function StaffModal({ user, profile, onClose }) {
                 {staffList.map((s) => (
                   <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #383632', fontSize: 13 }}>
                     <span>{s.avatar_url || '♟'} <strong>{s.username}</strong></span>
-                    <span style={{ color: s.role === 'owner' ? '#f7c631' : s.role === 'head_of_staff' ? '#c084fc' : '#60a5fa', fontWeight: 800 }}>{s.role.toUpperCase()}</span>
+                    <span style={{ color: s.role === 'owner' ? '#f7c631' : s.role === 'head_of_staff' ? '#c084fc' : '#60a5fa', fontWeight: 800 }}>{(s.role === 'mod' ? 'STAFF' : s.role.replace('_', ' ').toUpperCase())}</span>
                   </div>
                 ))}
               </div>
