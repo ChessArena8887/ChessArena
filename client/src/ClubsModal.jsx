@@ -19,8 +19,12 @@ function sanitizePost(raw) {
 }
 
 export default function ClubsModal({ user, profile, onSelectPlayer, onClose }) {
-  const [view, setView] = useState('browse'); // 'browse' | 'create' | 'club'
+  const [view, setView] = useState('browse'); // 'browse' | 'leaderboard' | 'create' | 'club'
+  const [clubSubTab, setClubSubTab] = useState('wall'); // 'wall' | 'members'
+  const [lbMetric, setLbMetric] = useState('totalElo'); // 'totalElo' | 'avgElo' | 'totalWins' | 'totalBrilliants'
+
   const [clubs, setClubs] = useState([]);
+  const [rankedClubs, setRankedClubs] = useState([]);
   const [myClubIds, setMyClubIds] = useState(new Set());
   const [activeClub, setActiveClub] = useState(null);
   const [members, setMembers] = useState([]);
@@ -29,7 +33,6 @@ export default function ClubsModal({ user, profile, onSelectPlayer, onClose }) {
   const [filterError, setFilterError] = useState('');
   const [loading, setLoading] = useState(true);
 
-  // Create club form state
   const [name, setName] = useState('');
   const [tag, setTag] = useState('');
   const [icon, setIcon] = useState('♞');
@@ -39,24 +42,58 @@ export default function ClubsModal({ user, profile, onSelectPlayer, onClose }) {
   const feedEndRef = useRef(null);
   const displayName = profile?.username || user?.email?.split('@')[0] || 'Player';
 
-  const loadClubs = async () => {
+  const loadClubsAndRankings = async () => {
     setLoading(true);
-    const [{ data: allClubs }, { data: memberships }] = await Promise.all([
-      supabase.from('clubs').select('*').order('member_count', { ascending: false }).limit(50),
+    const [{ data: allClubs }, { data: allMembers }, { data: allProfiles }, { data: memberships }] = await Promise.all([
+      supabase.from('clubs').select('*').order('member_count', { ascending: false }).limit(60),
+      supabase.from('club_members').select('club_id, user_id, username, role'),
+      supabase.from('profiles').select('id, username, avatar_url, country, elo, bullet_elo, blitz_elo, rapid_elo, wins, losses, draws, brilliant_count'),
       user ? supabase.from('club_members').select('club_id').eq('user_id', user.id) : Promise.resolve({ data: [] }),
     ]);
 
-    setClubs(allClubs || []);
+    const profileById = new Map((allProfiles || []).map((p) => [p.id, p]));
+    const membersByClub = new Map();
+    for (const m of (allMembers || [])) {
+      if (!membersByClub.has(m.club_id)) membersByClub.set(m.club_id, []);
+      membersByClub.get(m.club_id).push(m);
+    }
+
+    const enriched = (allClubs || []).map((c) => {
+      const mems = membersByClub.get(c.id) || [];
+      let totalElo = 0;
+      let totalWins = 0;
+      let totalBrilliants = 0;
+      for (const m of mems) {
+        const p = profileById.get(m.user_id);
+        const bestElo = Math.max(p?.elo || 800, p?.blitz_elo || 800, p?.bullet_elo || 800, p?.rapid_elo || 800);
+        totalElo += bestElo;
+        totalWins += p?.wins || 0;
+        totalBrilliants += p?.brilliant_count || 0;
+      }
+      const count = Math.max(1, mems.length);
+      return {
+        ...c,
+        actualMemberCount: mems.length || c.member_count || 1,
+        totalElo: mems.length > 0 ? totalElo : 800,
+        avgElo: Math.round((mems.length > 0 ? totalElo : 800) / count),
+        totalWins,
+        totalBrilliants,
+      };
+    });
+
+    setClubs(enriched);
+    setRankedClubs(enriched);
     setMyClubIds(new Set((memberships || []).map((m) => m.club_id)));
     setLoading(false);
   };
 
   useEffect(() => {
-    loadClubs();
+    loadClubsAndRankings();
   }, [user]);
 
-  const openClubRoom = async (club) => {
+  const openClubRoom = async (club, initialTab = 'wall') => {
     setActiveClub(club);
+    setClubSubTab(initialTab);
     setView('club');
     setFilterError('');
 
@@ -65,7 +102,26 @@ export default function ClubsModal({ user, profile, onSelectPlayer, onClose }) {
       supabase.from('club_messages').select('*').eq('club_id', club.id).order('created_at', { ascending: true }).limit(60),
     ]);
 
-    setMembers(mems || []);
+    const memIds = (mems || []).map((m) => m.user_id).filter(Boolean);
+    const { data: memProfiles } = memIds.length > 0
+      ? await supabase.from('profiles').select('id, username, avatar_url, country, elo, blitz_elo, wins, losses, draws, brilliant_count').in('id', memIds)
+      : { data: [] };
+
+    const pMap = new Map((memProfiles || []).map((p) => [p.id, p]));
+    const enrichedMembers = (mems || []).map((m) => {
+      const p = pMap.get(m.user_id) || {};
+      return {
+        ...m,
+        avatar_url: p.avatar_url || '♟',
+        country: p.country || '🇺🇸',
+        elo: p.blitz_elo ?? p.elo ?? 800,
+        wins: p.wins || 0,
+        losses: p.losses || 0,
+        brilliants: p.brilliant_count || 0,
+      };
+    }).sort((a, b) => b.elo - a.elo);
+
+    setMembers(enrichedMembers);
     setMessages(msgs || []);
     setTimeout(() => {
       const box = feedEndRef.current?.parentElement;
@@ -106,7 +162,7 @@ export default function ClubsModal({ user, profile, onSelectPlayer, onClose }) {
       setName('');
       setTag('');
       setDescription('');
-      await loadClubs();
+      await loadClubsAndRankings();
       openClubRoom(created);
     }
     setCreating(false);
@@ -130,7 +186,7 @@ export default function ClubsModal({ user, profile, onSelectPlayer, onClose }) {
       const nextCount = (club.member_count || 1) + 1;
       await supabase.from('clubs').update({ member_count: nextCount }).eq('id', club.id);
       const updatedClub = { ...club, member_count: nextCount };
-      await loadClubs();
+      await loadClubsAndRankings();
       openClubRoom(updatedClub);
     }
   };
@@ -140,7 +196,7 @@ export default function ClubsModal({ user, profile, onSelectPlayer, onClose }) {
     await supabase.from('club_members').delete().eq('club_id', club.id).eq('user_id', user.id);
     const nextCount = Math.max(1, (club.member_count || 1) - 1);
     await supabase.from('clubs').update({ member_count: nextCount }).eq('id', club.id);
-    await loadClubs();
+    await loadClubsAndRankings();
     setView('browse');
     setActiveClub(null);
   };
@@ -178,27 +234,60 @@ export default function ClubsModal({ user, profile, onSelectPlayer, onClose }) {
     }
   };
 
+  const sortedLeaderboard = [...rankedClubs].sort((a, b) => (b[lbMetric] || 0) - (a[lbMetric] || 0));
+  const metricLabel = {
+    totalElo: 'Total Elo',
+    avgElo: 'Avg Elo',
+    totalWins: 'Wins',
+    totalBrilliants: '!!',
+  }[lbMetric];
+
+  const rankMedal = (idx) => (idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`);
+
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 66, padding: 16 }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ background: '#262522', border: '1px solid #45423d', borderRadius: 12, width: '100%', maxWidth: 680, maxHeight: '88vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', color: '#fff', boxShadow: '0 22px 55px rgba(0,0,0,0.7)' }}>
-        <div style={{ padding: '16px 20px', background: '#1f1e1b', borderBottom: '1px solid #383632', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: '#262522', border: '1px solid #45423d', borderRadius: 12, width: '100%', maxWidth: 700, maxHeight: '89vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', color: '#fff', boxShadow: '0 22px 55px rgba(0,0,0,0.7)' }}>
+        <div style={{ padding: '16px 20px', background: '#1f1e1b', borderBottom: '1px solid #383632', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <div>
             <h2 style={{ margin: 0, fontSize: 20, fontWeight: 900, color: '#81b64c' }}>
-              {view === 'club' && activeClub ? `${activeClub.icon} ${activeClub.name} [${activeClub.tag}]` : '🏛️ ChessArena Communities'}
+              {view === 'club' && activeClub
+                ? `${activeClub.icon} ${activeClub.name} [${activeClub.tag}]`
+                : view === 'leaderboard'
+                  ? '🏆 Club Leaderboards'
+                  : '🏛️ ChessArena Communities'}
             </h2>
             <div style={{ fontSize: 12, color: '#9b9892', marginTop: 2 }}>
               {view === 'club' && activeClub
-                ? `${activeClub.member_count || members.length} members • Created by ${activeClub.owner_name}`
-                : 'Create your own chess club or join a community wall'}
+                ? `${members.length} members • Created by ${activeClub.owner_name}`
+                : 'Compete for top club rating, join communities, or start your own'}
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            {view !== 'browse' && (
+
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {view !== 'club' && view !== 'create' && (
+              <>
+                <button
+                  onClick={() => setView('browse')}
+                  style={{ background: view === 'browse' ? '#363d2e' : '#302e2b', border: view === 'browse' ? '1.5px solid #81b64c' : '1px solid #45423d', color: '#fff', borderRadius: 6, padding: '6px 11px', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}
+                >
+                  🏛️ Clubs
+                </button>
+                <button
+                  onClick={() => setView('leaderboard')}
+                  style={{ background: view === 'leaderboard' ? '#3a3525' : '#302e2b', border: view === 'leaderboard' ? '1.5px solid #f7c631' : '1px solid #45423d', color: '#f7c631', borderRadius: 6, padding: '6px 11px', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}
+                >
+                  🏆 Club Rankings
+                </button>
+              </>
+            )}
+
+            {(view === 'club' || view === 'create') && (
               <button onClick={() => { setView('browse'); setActiveClub(null); }} style={{ background: '#302e2b', border: '1px solid #45423d', color: '#dcdad5', borderRadius: 6, padding: '6px 11px', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
                 ← All Clubs
               </button>
             )}
-            {view === 'browse' && (
+
+            {view !== 'create' && view !== 'club' && (
               <button onClick={() => setView('create')} style={{ background: '#81b64c', border: 'none', color: '#fff', borderRadius: 6, padding: '6px 12px', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>
                 + Create Club
               </button>
@@ -247,10 +336,103 @@ export default function ClubsModal({ user, profile, onSelectPlayer, onClose }) {
               {creating ? 'Creating Club...' : '🚀 Launch Community'}
             </button>
           </form>
+        ) : view === 'leaderboard' ? (
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div style={{ display: 'flex', gap: 6, padding: '10px 16px', background: '#21201d', borderBottom: '1px solid #383632' }}>
+              {[
+                { id: 'totalElo', label: '🔥 Total Club Elo' },
+                { id: 'avgElo', label: '📊 Avg Member Elo' },
+                { id: 'totalWins', label: '⚔️ Total Wins' },
+                { id: 'totalBrilliants', label: '!! Brilliants' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setLbMetric(tab.id)}
+                  style={{
+                    flex: 1,
+                    padding: '8px 6px',
+                    borderRadius: 7,
+                    border: lbMetric === tab.id ? '1.5px solid #f7c631' : '1px solid #45423d',
+                    background: lbMetric === tab.id ? '#3a3525' : '#302e2b',
+                    color: lbMetric === tab.id ? '#f7c631' : '#dcdad5',
+                    fontSize: 11,
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div style={{ flex: 1, overflowY: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {loading ? (
+                <div style={{ padding: 28, textAlign: 'center', color: '#9b9892', fontSize: 13 }}>Calculating club standings...</div>
+              ) : sortedLeaderboard.length === 0 ? (
+                <div style={{ padding: 28, textAlign: 'center', color: '#9b9892', fontSize: 13 }}>No clubs ranked yet. Create a club to claim #1!</div>
+              ) : sortedLeaderboard.map((club, idx) => {
+                const isMember = myClubIds.has(club.id);
+                return (
+                  <div
+                    key={club.id}
+                    onClick={() => openClubRoom(club, 'members')}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 10,
+                      padding: '10px 14px',
+                      borderRadius: 9,
+                      background: isMember ? '#363d2e' : idx === 0 ? '#2f2c23' : '#302e2b',
+                      border: isMember ? '1.5px solid #81b64c' : idx === 0 ? '1px solid #f7c631' : '1px solid #383632',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                      <div style={{ width: 32, textAlign: 'center', fontWeight: 900, fontSize: idx < 3 ? 18 : 13, color: idx === 0 ? '#f7c631' : '#9b9892', fontFamily: 'monospace' }}>
+                        {rankMedal(idx)}
+                      </div>
+                      <div style={{ width: 38, height: 38, borderRadius: 8, background: '#262522', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0 }}>
+                        {club.icon || '♟️'}
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <span style={{ fontWeight: 800, fontSize: 14, color: '#fff' }}>{club.name}</span>
+                          <span style={{ background: '#262522', color: '#f7c631', fontSize: 10, fontWeight: 900, padding: '1px 5px', borderRadius: 4 }}>[{club.tag}]</span>
+                          {isMember && <span style={{ fontSize: 10, fontWeight: 900, color: '#81b64c' }}>(YOUR CLUB)</span>}
+                        </div>
+                        <div style={{ fontSize: 11, color: '#9b9892' }}>
+                          👥 {club.actualMemberCount} members • Avg {club.avgElo} Elo • {club.totalWins} Wins
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ background: '#1f1e1b', border: '1px solid #45423d', padding: '5px 10px', borderRadius: 6, fontFamily: 'monospace', fontWeight: 900, fontSize: 13, color: idx === 0 ? '#f7c631' : '#81b64c', flexShrink: 0 }}>
+                      {club[lbMetric]} {metricLabel}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         ) : view === 'club' && activeClub ? (
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
             <div style={{ padding: '10px 16px', background: '#22211e', borderBottom: '1px solid #383632', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 12, color: '#dcdad5' }}>{activeClub.description}</span>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button
+                  onClick={() => setClubSubTab('wall')}
+                  style={{ background: clubSubTab === 'wall' ? '#363d2e' : '#302e2b', border: clubSubTab === 'wall' ? '1.5px solid #81b64c' : '1px solid #45423d', color: '#fff', borderRadius: 6, padding: '5px 10px', fontSize: 12, fontWeight: 800, cursor: 'pointer' }}
+                >
+                  💬 Community Wall
+                </button>
+                <button
+                  onClick={() => setClubSubTab('members')}
+                  style={{ background: clubSubTab === 'members' ? '#3a3525' : '#302e2b', border: clubSubTab === 'members' ? '1.5px solid #f7c631' : '1px solid #45423d', color: '#f7c631', borderRadius: 6, padding: '5px 10px', fontSize: 12, fontWeight: 800, cursor: 'pointer' }}
+                >
+                  🏆 Member Rankings ({members.length})
+                </button>
+              </div>
+
               {myClubIds.has(activeClub.id) ? (
                 activeClub.owner_id !== user?.id && (
                   <button onClick={() => handleLeaveClub(activeClub)} style={{ background: '#3b2424', color: '#ff6b6b', border: '1px solid #ca3431', borderRadius: 6, padding: '4px 10px', fontSize: 11, fontWeight: 800, cursor: 'pointer' }}>Leave Club</button>
@@ -260,51 +442,81 @@ export default function ClubsModal({ user, profile, onSelectPlayer, onClose }) {
               )}
             </div>
 
-            <div style={{ flex: 1, overflowY: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {messages.length === 0 ? (
-                <div style={{ padding: 28, textAlign: 'center', color: '#9b9892', fontSize: 13 }}>No community messages yet. Start the conversation!</div>
-              ) : messages.map((m) => (
-                <div key={m.id} style={{ background: '#302e2b', borderRadius: 8, padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 3 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
-                    <span
-                      onClick={() => onSelectPlayer && onSelectPlayer({ id: m.user_id, username: m.username, avatar_url: m.avatar_url })}
-                      style={{ fontWeight: 800, color: m.user_id === user?.id ? '#81b64c' : '#f7c631', cursor: 'pointer' }}
-                    >
-                      {m.avatar_url || '♟'} {m.username}
+            {clubSubTab === 'members' ? (
+              <div style={{ flex: 1, overflowY: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {members.map((m, idx) => (
+                  <div
+                    key={m.id}
+                    onClick={() => onSelectPlayer && onSelectPlayer({ id: m.user_id, username: m.username, avatar_url: m.avatar_url, elo: m.elo })}
+                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 12px', borderRadius: 8, background: m.user_id === user?.id ? '#363d2e' : '#302e2b', border: '1px solid #383632', cursor: 'pointer' }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <span style={{ width: 28, textAlign: 'center', fontFamily: 'monospace', fontWeight: 900, color: idx === 0 ? '#f7c631' : '#9b9892' }}>
+                        {rankMedal(idx)}
+                      </span>
+                      <span style={{ fontSize: 18 }}>{m.avatar_url || '♟'}</span>
+                      <div>
+                        <div style={{ fontWeight: 800, fontSize: 14, color: '#fff' }}>
+                          {m.username} {m.country} {m.role === 'owner' && <span style={{ fontSize: 10, color: '#f7c631', fontWeight: 900 }}>👑 LEADER</span>}
+                        </div>
+                        <div style={{ fontSize: 11, color: '#9b9892' }}>{m.wins}W / {m.losses}L • {m.brilliants} !!</div>
+                      </div>
+                    </div>
+                    <span style={{ background: '#1f1e1b', border: '1px solid #45423d', color: '#81b64c', fontFamily: 'monospace', fontWeight: 900, fontSize: 13, padding: '4px 9px', borderRadius: 6 }}>
+                      {m.elo} Elo
                     </span>
-                    <span style={{ fontSize: 10, color: '#8b8882' }}>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                   </div>
-                  <div style={{ fontSize: 13, color: '#eae8e3', lineHeight: 1.4 }}>{m.text}</div>
-                </div>
-              ))}
-              <div ref={feedEndRef} />
-            </div>
-
-            {filterError && (
-              <div style={{ background: '#3b2424', color: '#ff6b6b', padding: '6px 14px', fontSize: 12, fontWeight: 700 }}>
-                🛡️ {filterError}
+                ))}
               </div>
-            )}
-
-            {myClubIds.has(activeClub.id) ? (
-              <form onSubmit={handleSendPost} style={{ padding: 12, background: '#1f1e1b', borderTop: '1px solid #383632', display: 'flex', gap: 8 }}>
-                <input
-                  value={postInput}
-                  onChange={(e) => setPostInput(e.target.value)}
-                  maxLength={240}
-                  placeholder={`Message #${activeClub.name}...`}
-                  style={{ flex: 1, padding: '9px 12px', borderRadius: 6, background: '#262522', border: '1px solid #45423d', color: '#fff', fontSize: 13 }}
-                />
-                <button type="submit" style={{ background: '#81b64c', color: '#fff', border: 'none', borderRadius: 6, padding: '9px 16px', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>
-                  Post
-                </button>
-              </form>
             ) : (
-              <div style={{ padding: 12, background: '#1f1e1b', borderTop: '1px solid #383632', textAlign: 'center' }}>
-                <button onClick={() => handleJoinClub(activeClub)} style={{ background: '#81b64c', color: '#fff', border: 'none', borderRadius: 6, padding: '8px 18px', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>
-                  Join {activeClub.name} to Post in Chat
-                </button>
-              </div>
+              <>
+                <div style={{ flex: 1, overflowY: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {messages.length === 0 ? (
+                    <div style={{ padding: 28, textAlign: 'center', color: '#9b9892', fontSize: 13 }}>No community messages yet. Start the conversation!</div>
+                  ) : messages.map((m) => (
+                    <div key={m.id} style={{ background: '#302e2b', borderRadius: 8, padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 3 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
+                        <span
+                          onClick={() => onSelectPlayer && onSelectPlayer({ id: m.user_id, username: m.username, avatar_url: m.avatar_url })}
+                          style={{ fontWeight: 800, color: m.user_id === user?.id ? '#81b64c' : '#f7c631', cursor: 'pointer' }}
+                        >
+                          {m.avatar_url || '♟'} {m.username}
+                        </span>
+                        <span style={{ fontSize: 10, color: '#8b8882' }}>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                      </div>
+                      <div style={{ fontSize: 13, color: '#eae8e3', lineHeight: 1.4 }}>{m.text}</div>
+                    </div>
+                  ))}
+                  <div ref={feedEndRef} />
+                </div>
+
+                {filterError && (
+                  <div style={{ background: '#3b2424', color: '#ff6b6b', padding: '6px 14px', fontSize: 12, fontWeight: 700 }}>
+                    🛡️ {filterError}
+                  </div>
+                )}
+
+                {myClubIds.has(activeClub.id) ? (
+                  <form onSubmit={handleSendPost} style={{ padding: 12, background: '#1f1e1b', borderTop: '1px solid #383632', display: 'flex', gap: 8 }}>
+                    <input
+                      value={postInput}
+                      onChange={(e) => setPostInput(e.target.value)}
+                      maxLength={240}
+                      placeholder={`Message #${activeClub.name}...`}
+                      style={{ flex: 1, padding: '9px 12px', borderRadius: 6, background: '#262522', border: '1px solid #45423d', color: '#fff', fontSize: 13 }}
+                    />
+                    <button type="submit" style={{ background: '#81b64c', color: '#fff', border: 'none', borderRadius: 6, padding: '9px 16px', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>
+                      Post
+                    </button>
+                  </form>
+                ) : (
+                  <div style={{ padding: 12, background: '#1f1e1b', borderTop: '1px solid #383632', textAlign: 'center' }}>
+                    <button onClick={() => handleJoinClub(activeClub)} style={{ background: '#81b64c', color: '#fff', border: 'none', borderRadius: 6, padding: '8px 18px', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>
+                      Join {activeClub.name} to Post in Chat
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
         ) : (
@@ -330,7 +542,9 @@ export default function ClubsModal({ user, profile, onSelectPlayer, onClose }) {
                         {isMember && <span style={{ background: '#363d2e', color: '#81b64c', fontSize: 10, fontWeight: 900, padding: '2px 6px', borderRadius: 4 }}>JOINED</span>}
                       </div>
                       <div style={{ fontSize: 12, color: '#bab8b2', marginTop: 2 }}>{club.description}</div>
-                      <div style={{ fontSize: 11, color: '#8b8882', marginTop: 3 }}>👥 {club.member_count || 1} members • Owner: {club.owner_name}</div>
+                      <div style={{ fontSize: 11, color: '#8b8882', marginTop: 3 }}>
+                        👥 {club.actualMemberCount} members • Avg {club.avgElo} Elo • Total {club.totalElo} Elo
+                      </div>
                     </div>
                   </div>
 
@@ -338,7 +552,7 @@ export default function ClubsModal({ user, profile, onSelectPlayer, onClose }) {
                     onClick={() => handleJoinClub(club)}
                     style={{ background: isMember ? '#3b82f6' : '#81b64c', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 14px', fontWeight: 800, fontSize: 12, cursor: 'pointer', flexShrink: 0 }}
                   >
-                    {isMember ? '💬 Open Wall' : '+ Join'}
+                    {isMember ? '💬 Open Club' : '+ Join'}
                   </button>
                 </div>
               );
