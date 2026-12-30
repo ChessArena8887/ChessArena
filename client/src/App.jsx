@@ -534,6 +534,17 @@ export default function App() {
       }, 30);
     });
 
+    socket.on('chatBlocked', (reason) => {
+      setChatMessages((prev) => [
+        ...prev.slice(-49),
+        { sender: '🛡️ Chat Filter', text: reason, system: true },
+      ]);
+      setTimeout(() => {
+        const box = chatEndRef.current?.parentElement;
+        if (box) box.scrollTop = box.scrollHeight;
+      }, 30);
+    });
+
     socket.on('matchResult', ({ winner, elos }) => {
       const myCol = colorRef.current;
       const oppElo = elos ? (myCol === 'w' ? elos.b : elos.w) : opponentEloRef.current;
@@ -565,8 +576,8 @@ export default function App() {
 
     return () => {
       socket.off('searching'); socket.off('matchStarted'); socket.off('boardState');
-      socket.off('clockUpdate'); socket.off('chatMessage'); socket.off('matchResult');
-      socket.off('gameAborted'); socket.off('gameOver'); socket.off('roomFull');
+      socket.off('clockUpdate'); socket.off('chatMessage'); socket.off('chatBlocked');
+      socket.off('matchResult'); socket.off('gameAborted'); socket.off('gameOver'); socket.off('roomFull');
     };
   }, [soundOn]);
 
@@ -1614,9 +1625,9 @@ export default function App() {
                         {chatMessages.length === 0 ? (
                           <span style={{ color: '#8b8882', fontSize: 11 }}>Say good luck or GG to your opponent!</span>
                         ) : chatMessages.map((m, idx) => (
-                          <div key={idx} style={{ lineHeight: 1.35 }}>
-                            <strong style={{ color: m.sender === displayName ? '#81b64c' : '#f7c631' }}>{m.sender}:</strong>{' '}
-                            <span style={{ color: '#eae8e3' }}>{m.text}</span>
+                          <div key={idx} style={{ lineHeight: 1.35, color: m.system ? '#ff6b6b' : '#eae8e3', fontWeight: m.system ? 700 : 400 }}>
+                            <strong style={{ color: m.system ? '#ff6b6b' : m.sender === displayName ? '#81b64c' : '#f7c631' }}>{m.sender}:</strong>{' '}
+                            <span>{m.text}</span>
                           </div>
                         ))}
                         <div ref={chatEndRef} />

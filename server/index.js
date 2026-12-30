@@ -14,6 +14,54 @@ const io = new Server(server, {
 
 const rooms = new Map();
 const waitingQueues = { 60: [], 180: [], 600: [] };
+const lastChatBySocket = new Map();
+
+// Severe words/slurs & external links that get completely blocked
+const BLOCKED_PATTERNS = [
+  /\b(kys|kill\s*yourself|nigger|nigga|faggot|fag|retard|retarded|tranny|kike|spic|chink|wetback|rape)\b/i,
+  /(https?:\/\/|www\.|\.[a-z]{2,}\/)/i,
+];
+
+// Milder profanity / trash-talk that gets masked with ***
+const MASKED_WORDS = [
+  'fuck', 'fucking', 'fucker', 'shit', 'shitty', 'bitch', 'asshole',
+  'bastard', 'dick', 'pussy', 'cunt', 'whore', 'slut', 'stfu', 'bullshit',
+];
+
+function normalizeLeetspeak(str) {
+  return str
+    .toLowerCase()
+    .replace(/[@4]/g, 'a')
+    .replace(/[3]/g, 'e')
+    .replace(/[1!|]/g, 'i')
+    .replace(/[0]/g, 'o')
+    .replace(/[$5]/g, 's')
+    .replace(/[7]/g, 't')
+    .replace(/(.)\1{2,}/g, '$1$1');
+}
+
+function filterChatMessage(rawText) {
+  const clean = String(rawText || '').trim().slice(0, 180);
+  if (!clean) return { blocked: true, reason: 'Empty message.' };
+
+  const normalized = normalizeLeetspeak(clean);
+  for (const pattern of BLOCKED_PATTERNS) {
+    if (pattern.test(clean) || pattern.test(normalized)) {
+      return {
+        blocked: true,
+        reason: 'Message blocked by ChessArena Chat Filter (keep chat respectful & no links).',
+      };
+    }
+  }
+
+  let censored = clean;
+  for (const word of MASKED_WORDS) {
+    const regex = new RegExp(`\\b${word}\\b`, 'gi');
+    censored = censored.replace(regex, (m) => '*'.repeat(m.length));
+  }
+
+  return { blocked: false, text: censored };
+}
 
 function removeFromQueues(socketId) {
   for (const tc of Object.keys(waitingQueues)) {
@@ -191,11 +239,25 @@ io.on('connection', (socket) => {
   socket.on('chatMessage', ({ roomId, text, sender }) => {
     const room = rooms.get(roomId);
     if (!room) return;
-    const cleanText = String(text || '').trim().slice(0, 180);
-    if (!cleanText) return;
+
+    // Anti-spam cooldown (1 message per 1.2 seconds)
+    const now = Date.now();
+    const lastSent = lastChatBySocket.get(socket.id) || 0;
+    if (now - lastSent < 1200) {
+      socket.emit('chatBlocked', 'Slow down! Please wait a moment between messages.');
+      return;
+    }
+
+    const filtered = filterChatMessage(text);
+    if (filtered.blocked) {
+      socket.emit('chatBlocked', filtered.reason);
+      return;
+    }
+
+    lastChatBySocket.set(socket.id, now);
     io.to(roomId).emit('chatMessage', {
       sender: String(sender || 'Player').slice(0, 24),
-      text: cleanText,
+      text: filtered.text,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     });
   });
@@ -215,6 +277,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('disconnect', () => {
+    lastChatBySocket.delete(socket.id);
     removeFromQueues(socket.id);
     for (const [rId, room] of rooms.entries()) {
       if (room.players.w.socketId === socket.id || room.players.b.socketId === socket.id) {
