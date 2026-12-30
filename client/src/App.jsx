@@ -545,6 +545,18 @@ export default function App() {
       }, 30);
     });
 
+    socket.on('autoChatReport', async ({ reportedUserId, reportedUsername, category, strikeCount, chatLogs }) => {
+      await supabase.from('player_reports').insert({
+        reporter_id: reportedUserId || userRef.current?.id || null,
+        reporter_name: '🤖 Automated Chat Filter',
+        reported_user_id: reportedUserId || userRef.current?.id || null,
+        reported_username: reportedUsername || 'Player',
+        category: `${category} (${strikeCount} offenses)`,
+        details: `Automated Chat Filter Report (${strikeCount} offenses detected on this account).\n\n--- MATCH CHAT LOGS ---\n${chatLogs}`,
+        status: 'pending',
+      });
+    });
+
     socket.on('matchResult', ({ winner, elos }) => {
       const myCol = colorRef.current;
       const oppElo = elos ? (myCol === 'w' ? elos.b : elos.w) : opponentEloRef.current;
@@ -577,7 +589,8 @@ export default function App() {
     return () => {
       socket.off('searching'); socket.off('matchStarted'); socket.off('boardState');
       socket.off('clockUpdate'); socket.off('chatMessage'); socket.off('chatBlocked');
-      socket.off('matchResult'); socket.off('gameAborted'); socket.off('gameOver'); socket.off('roomFull');
+      socket.off('autoChatReport'); socket.off('matchResult'); socket.off('gameAborted');
+      socket.off('gameOver'); socket.off('roomFull');
     };
   }, [soundOn]);
 
@@ -1021,7 +1034,7 @@ export default function App() {
   const sendChatMessage = (textToSend) => {
     const clean = (textToSend ?? chatInput).trim();
     if (!clean || mode !== 'online' || shadowBotMatch) return;
-    socket.emit('chatMessage', { roomId, text: clean, sender: displayName });
+    socket.emit('chatMessage', { roomId, text: clean, sender: displayName, userId: user?.id || null });
     if (textToSend === undefined) setChatInput('');
   };
 

@@ -15,14 +15,21 @@ const io = new Server(server, {
 const rooms = new Map();
 const waitingQueues = { 60: [], 180: [], 600: [] };
 const lastChatBySocket = new Map();
+const chatOffensesByUser = new Map(); // tracks strike count per account
 
-// Severe words/slurs & external links that get completely blocked
-const BLOCKED_PATTERNS = [
-  /\b(kys|kill\s*yourself|nigger|nigga|faggot|fag|retard|retarded|tranny|kike|spic|chink|wetback|rape)\b/i,
-  /(https?:\/\/|www\.|\.[a-z]{2,}\/)/i,
+// Severe phrases & external links that get completely blocked
+// Add any specific restricted words or slurs you want to block into this array
+const BLOCKED_TERMS = [
+  'kys',
+  'kill yourself',
+  'restrictedslur1',
+  'restrictedslur2',
 ];
 
+const LINK_PATTERN = /(https?:\/\/|www\.|\.[a-z]{2,}\/)/i;
+
 // Milder profanity / trash-talk that gets masked with ***
+// Add any words you want censored with asterisks into this array
 const MASKED_WORDS = [
   'fuck', 'fucking', 'fucker', 'shit', 'shitty', 'bitch', 'asshole',
   'bastard', 'dick', 'pussy', 'cunt', 'whore', 'slut', 'stfu', 'bullshit',
@@ -42,25 +49,46 @@ function normalizeLeetspeak(str) {
 
 function filterChatMessage(rawText) {
   const clean = String(rawText || '').trim().slice(0, 180);
-  if (!clean) return { blocked: true, reason: 'Empty message.' };
+  if (!clean) return { blocked: true, violation: false, reason: 'Empty message.' };
+
+  if (LINK_PATTERN.test(clean)) {
+    return {
+      blocked: true,
+      violation: true,
+      category: 'Unauthorized Link Spam',
+      reason: 'Message blocked by ChessArena Chat Filter (external links are not allowed).',
+    };
+  }
 
   const normalized = normalizeLeetspeak(clean);
-  for (const pattern of BLOCKED_PATTERNS) {
+  for (const term of BLOCKED_TERMS) {
+    const pattern = new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
     if (pattern.test(clean) || pattern.test(normalized)) {
       return {
         blocked: true,
-        reason: 'Message blocked by ChessArena Chat Filter (keep chat respectful & no links).',
+        violation: true,
+        category: 'Severe Harassment / Restricted Language',
+        reason: 'Message blocked by ChessArena Chat Filter (keep chat respectful).',
       };
     }
   }
 
   let censored = clean;
+  let hadProfanity = false;
   for (const word of MASKED_WORDS) {
     const regex = new RegExp(`\\b${word}\\b`, 'gi');
-    censored = censored.replace(regex, (m) => '*'.repeat(m.length));
+    if (regex.test(censored)) {
+      hadProfanity = true;
+      censored = censored.replace(regex, (m) => '*'.repeat(m.length));
+    }
   }
 
-  return { blocked: false, text: censored };
+  return {
+    blocked: false,
+    violation: hadProfanity,
+    category: hadProfanity ? 'Repeated Profanity / Toxicity' : null,
+    text: censored,
+  };
 }
 
 function removeFromQueues(socketId) {
@@ -87,6 +115,7 @@ function createMatchRoom(roomId, whiteEntry, blackEntry, tc) {
     chess,
     timeControl: tc,
     time: { w: tc, b: tc },
+    chatLog: [],
     players: {
       w: { socketId: whiteEntry.socket.id, ...whiteEntry.meta },
       b: { socketId: blackEntry.socket.id, ...blackEntry.meta },
@@ -236,11 +265,10 @@ io.on('connection', (socket) => {
     } catch (e) {}
   });
 
-  socket.on('chatMessage', ({ roomId, text, sender }) => {
+  socket.on('chatMessage', ({ roomId, text, sender, userId }) => {
     const room = rooms.get(roomId);
     if (!room) return;
 
-    // Anti-spam cooldown (1 message per 1.2 seconds)
     const now = Date.now();
     const lastSent = lastChatBySocket.get(socket.id) || 0;
     if (now - lastSent < 1200) {
@@ -248,17 +276,45 @@ io.on('connection', (socket) => {
       return;
     }
 
-    const filtered = filterChatMessage(text);
+    const playerObj = room.players.w.socketId === socket.id ? room.players.w : room.players.b;
+    const accountKey = userId || playerObj?.userId || socket.id;
+    const cleanSender = String(sender || playerObj?.username || 'Player').slice(0, 24);
+    const rawClean = String(text || '').trim().slice(0, 180);
+    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+    const filtered = filterChatMessage(rawClean);
+
+    if (filtered.violation) {
+      room.chatLog.push(`[${timeStr}] ${cleanSender} (FLAGGED): ${rawClean}`);
+      const nextStrikes = (chatOffensesByUser.get(accountKey) || 0) + 1;
+      chatOffensesByUser.set(accountKey, nextStrikes);
+
+      // On 2nd+ offense on the same account, automatically send a report with full chat logs!
+      if (nextStrikes >= 2) {
+        socket.emit('autoChatReport', {
+          reportedUserId: userId || playerObj?.userId || null,
+          reportedUsername: cleanSender,
+          category: filtered.category || 'Automated Chat Filter Violation',
+          strikeCount: nextStrikes,
+          chatLogs: room.chatLog.slice(-25).join('\n'),
+        });
+      }
+    }
+
     if (filtered.blocked) {
       socket.emit('chatBlocked', filtered.reason);
       return;
     }
 
+    if (!filtered.violation) {
+      room.chatLog.push(`[${timeStr}] ${cleanSender}: ${filtered.text}`);
+    }
+
     lastChatBySocket.set(socket.id, now);
     io.to(roomId).emit('chatMessage', {
-      sender: String(sender || 'Player').slice(0, 24),
+      sender: cleanSender,
       text: filtered.text,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      time: timeStr,
     });
   });
 
