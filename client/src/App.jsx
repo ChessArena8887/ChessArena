@@ -1,3 +1,4 @@
+import BotAvatar from './BotAvatar';
 import { useState, useEffect, useRef } from 'react';
 import { Chessboard } from 'react-chessboard';
 import { Chess } from 'chess.js';
@@ -1750,7 +1751,7 @@ export default function App() {
                 </div>
 
                 <div style={{ background: '#2a2825', padding: 14, borderRadius: 8, display: 'flex', gap: 12, alignItems: 'center' }}>
-                  <div style={{ width: 50, height: 50, borderRadius: 8, background: '#21201d', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28 }}>{selectedBot.avatar}</div>
+                  <BotAvatar bot={selectedBot} size={52} />
                   <div style={{ flex: 1 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <span style={{ fontWeight: 800, fontSize: 17 }}>{selectedBot.name}</span>
@@ -1764,7 +1765,7 @@ export default function App() {
                   {BOTS.map((bot) => (
                     <div key={bot.id} onClick={() => setSelectedBot(bot)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', borderRadius: 8, background: selectedBot.id === bot.id ? '#363d2e' : '#302e2b', border: selectedBot.id === bot.id ? '2px solid #81b64c' : '2px solid transparent', cursor: 'pointer' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <span style={{ fontSize: 22 }}>{bot.avatar}</span>
+                        <BotAvatar bot={bot} size={34} />
                         <span style={{ fontWeight: 700, fontSize: 15 }}>{bot.name}</span>
                       </div>
                       <span style={{ background: '#21201d', color: selectedBot.id === bot.id ? '#81b64c' : '#dcdad5', padding: '3px 9px', borderRadius: 5, fontFamily: 'monospace', fontWeight: 800, fontSize: 13 }}>{bot.elo}</span>
@@ -1860,7 +1861,7 @@ export default function App() {
                   style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: !hideOpponentInfo && isRealOnlineOpp ? 'pointer' : 'default' }}
                 >
                   <div style={{ width: 36, height: 36, borderRadius: 6, background: '#3d3b37', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, overflow: 'hidden', flexShrink: 0 }}>
-                    {hideOpponentInfo ? '🎯' : mode === 'self' ? '🪞' : shadowBotMatch ? '👤' : mode === 'bot' ? selectedBot.avatar : oppIsCustomImg ? <img src={oppAvatarVal} alt={oppLabel} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : oppAvatarVal}
+                    {hideOpponentInfo ? '🎯' : mode === 'self' ? '🪞' : shadowBotMatch ? '👤' : mode === 'bot' ? <BotAvatar bot={selectedBot} size={36} /> : oppIsCustomImg ? <img src={oppAvatarVal} alt={oppLabel} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : oppAvatarVal}
                   </div>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
