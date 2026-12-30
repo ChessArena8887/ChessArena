@@ -118,6 +118,7 @@ export default function App() {
   const [showSpectateModal, setShowSpectateModal] = useState(false);
   const [showClubs, setShowClubs] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(() => typeof window !== 'undefined' ? window.innerWidth >= 920 : true);
+  const [viewport, setViewport] = useState(() => ({ w: typeof window !== 'undefined' ? window.innerWidth : 1200, h: typeof window !== 'undefined' ? window.innerHeight : 800 }));
   const [liveGames, setLiveGames] = useState([]);
   const [spectatePlayers, setSpectatePlayers] = useState(null);
   const [spectatorCount, setSpectatorCount] = useState(0);
@@ -419,6 +420,24 @@ export default function App() {
       });
     }
   };
+
+    useEffect(() => {
+    const handleOrientationResize = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      setViewport({ w, h });
+      if (w < 920) setSidebarOpen(false);
+    };
+    window.addEventListener('resize', handleOrientationResize);
+    window.addEventListener('orientationchange', handleOrientationResize);
+    return () => {
+      window.removeEventListener('resize', handleOrientationResize);
+      window.removeEventListener('orientationchange', handleOrientationResize);
+    };
+  }, []);
+
+  const isLandscapePhone = viewport.w > viewport.h && viewport.h < 540;
+  const dynamicBoardMax = isLandscapePhone ? Math.max(240, viewport.h - 145) : 460;
 
   useEffect(() => { premoveRef.current = premove; }, [premove]);
   const triggerSound = (type) => { if (soundOn) playSound(type); };
@@ -1616,7 +1635,7 @@ export default function App() {
             )}
           </div>
         ) : (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'stretch', justifyContent: 'center', maxWidth: 960, width: '100%' }}>
+          <div style={{ display: 'flex', flexWrap: isLandscapePhone ? 'nowrap' : 'wrap', gap: isLandscapePhone ? 12 : 20, alignItems: 'stretch', justifyContent: 'center', maxWidth: 960, width: '100%' }}>
             {analyzeMode && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 <span style={{ fontSize: 11, fontFamily: 'monospace', fontWeight: 800 }}>{evalScore > 0 ? `+${evalScore}` : evalScore}</span>
@@ -1626,7 +1645,7 @@ export default function App() {
               </div>
             )}
 
-            <div style={{ width: '100%', maxWidth: 460, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ width: '100%', maxWidth: dynamicBoardMax, display: 'flex', flexDirection: 'column', gap: isLandscapePhone ? 6 : 10 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#262522', padding: '8px 12px', borderRadius: 8 }}>
                 <div
                   onClick={openOpponentPublicProfile}
