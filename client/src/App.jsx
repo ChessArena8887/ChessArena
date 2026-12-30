@@ -117,7 +117,7 @@ export default function App() {
     daily_streak: 1, best_streak: 1, last_active_date: '',
   });
   const [eloChange, setEloChange] = useState(null);
-  const [authModalTab, setAuthModalTab] = useState(null);
+  const [authModalTab, setAuthModalTab] = useState('signup');
   const [banLogoutPopup, setBanLogoutPopup] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
   const [showSupportChat, setShowSupportChat] = useState(false);
@@ -1449,7 +1449,20 @@ export default function App() {
         }
       `}</style>
 
-      
+      {screen !== 'game' && (
+        <div aria-hidden="true" style={{ position: 'fixed', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 0 }}>
+          {[].map((p, i) => (
+            <span
+              key={i}
+              style={{
+                position: 'absolute', top: p.top, left: p.left, fontSize: p.size,
+                color: '#81b64c', opacity: 0.14, filter: 'drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45))',
+                '--rot': `${p.rot}deg`, animation: `lobbyFloatDrift ${p.dur}s ease-in-out ${p.delay}s infinite`, userSelect: 'none',
+              }}
+            >
+              {p.char}
+            </span>
+          ))}
         </div>
       )}
 
@@ -1558,7 +1571,7 @@ export default function App() {
           </div>
         </div>
       )}
-      {authModalTab && <AuthModal initialTab={authModalTab} onClose={() => setAuthModalTab(null)} />}
+      {authModalTab && !user && <AuthModal initialTab={authModalTab} onClose={() => { if (userRef.current) setAuthModalTab(null); }} />}
       {showLearn && <LearnModal themeKey={themeKey} soundOn={soundOn} onClose={() => setShowLearn(false)} />}
       {showPuzzles && <PuzzlesModal themeKey={themeKey} soundOn={soundOn} onClose={() => setShowPuzzles(false)} />}
       {showStaffPanel && isStaff && <StaffModal user={user} profile={profile} onClose={() => setShowStaffPanel(false)} />}
