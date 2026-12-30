@@ -138,6 +138,8 @@ export default function App() {
   const premoveRef = useRef(null);
   const moveListEndRef = useRef(null);
   const chatEndRef = useRef(null);
+  const chatStrikesRef = useRef(0);
+  const localChatLogRef = useRef([]);
   const ratingAppliedRef = useRef(false);
   const moveTimestampsRef = useRef([]);
   const lastTurnStartRef = useRef(Date.now());
@@ -451,6 +453,7 @@ export default function App() {
       shadowBotMatchRef.current = false;
       setEloChange(null);
       setChatMessages([]);
+      localChatLogRef.current = [];
       setChatInput('');
       clearSelection();
       setPremove(null);
@@ -538,6 +541,7 @@ export default function App() {
     socket.on('rematchUnavailable', () => setRematchState('unavailable'));
 
     socket.on('chatMessage', (msg) => {
+      localChatLogRef.current.push('[' + (msg.time || 'now') + '] ' + msg.sender + ': ' + msg.text);
       setChatMessages((prev) => [...prev.slice(-49), msg]);
       setTimeout(() => {
         const box = chatEndRef.current?.parentElement;
