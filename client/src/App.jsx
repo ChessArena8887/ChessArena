@@ -6,6 +6,7 @@ import { supabase } from './supabase';
 import AuthModal from './AuthModal';
 import SettingsModal from './SettingsModal';
 import PuzzlesModal from './PuzzlesModal';
+import LearnModal from './LearnModal';
 import FriendsModal from './FriendsModal';
 import StatsModal from './StatsModal';
 import CustomPositionModal from './CustomPositionModal';
@@ -140,6 +141,7 @@ export default function App() {
   const [spectatePlayers, setSpectatePlayers] = useState(null);
   const [spectatorCount, setSpectatorCount] = useState(0);
   const [showPuzzles, setShowPuzzles] = useState(false);
+  const [showLearn, setShowLearn] = useState(false);
   const [showFriends, setShowFriends] = useState(false);
   const [showStats, setShowStats] = useState(false);
   const [showCustomPos, setShowCustomPos] = useState(false);
@@ -1570,6 +1572,7 @@ export default function App() {
         </div>
       )}
       {authModalTab && !user && <AuthModal initialTab={authModalTab} onClose={() => { if (userRef.current) setAuthModalTab(null); }} />}
+      {showLearn && <LearnModal themeKey={themeKey} soundOn={soundOn} onClose={() => setShowLearn(false)} />}
       {showPuzzles && <PuzzlesModal themeKey={themeKey} soundOn={soundOn} onClose={() => setShowPuzzles(false)} />}
       {showStaffPanel && isStaff && <StaffModal user={user} profile={profile} onClose={() => setShowStaffPanel(false)} />}
       {showAppealModal && user && <AppealModal user={user} profile={profile} onClose={() => setShowAppealModal(false)} />}
@@ -1649,6 +1652,9 @@ export default function App() {
               <div>
                 <div style={{ fontSize: 10, fontWeight: 900, color: '#8b8882', letterSpacing: '0.08em', padding: '0 10px 6px' }}>LEARN & WATCH</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                    <button onClick={() => setShowLearn(true)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#f7c631', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
+                    <span>🎓</span><span>Learn Chess</span>
+                  </button>
                   <button onClick={() => setShowPuzzles(true)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'transparent', color: '#81b64c', fontWeight: 800, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
                     <span>🧩</span><span>Puzzles</span>
                   </button>
