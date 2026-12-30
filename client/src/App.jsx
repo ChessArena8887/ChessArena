@@ -117,6 +117,7 @@ export default function App() {
   });
   const [eloChange, setEloChange] = useState(null);
   const [authModalTab, setAuthModalTab] = useState('signup');
+  const [banLogoutPopup, setBanLogoutPopup] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
   const [showSupportChat, setShowSupportChat] = useState(false);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
@@ -178,6 +179,8 @@ export default function App() {
   const timeControlRef = useRef(timeControl);
   const movesRef = useRef(moves);
   const fenHistoryRef = useRef(fenHistory);
+  const screenRef = useRef(screen);
+  const statusRef = useRef(status);
   const selectedBotRef = useRef(selectedBot);
 
   useEffect(() => { userRef.current = user; }, [user]);
@@ -190,6 +193,8 @@ export default function App() {
   useEffect(() => { timeControlRef.current = timeControl; }, [timeControl]);
   useEffect(() => { movesRef.current = moves; }, [moves]);
   useEffect(() => { fenHistoryRef.current = fenHistory; }, [fenHistory]);
+  useEffect(() => { screenRef.current = screen; }, [screen]);
+  useEffect(() => { statusRef.current = status; }, [status]);
   useEffect(() => { selectedBotRef.current = selectedBot; }, [selectedBot]);
   useEffect(() => { shadowBotMatchRef.current = shadowBotMatch; }, [shadowBotMatch]);
 
@@ -531,6 +536,45 @@ export default function App() {
 
     return () => {
       supabase.removeChannel(inboxChannel);
+    };
+  }, [user?.id]);
+
+    useEffect(() => {
+    if (!user?.id) return;
+
+    const banChannel = supabase
+      .channel('realtime-ban-watch-' + user.id)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'profiles', filter: 'id=eq.' + user.id },
+        async (payload) => {
+          const updated = payload.new;
+          if (updated && updated.is_banned && !profileRef.current?.is_banned) {
+            if (screenRef.current === 'game' && !statusRef.current) {
+              if (modeRef.current === 'online') {
+                socket.emit('resignGame', { roomId: roomIdRef.current });
+                await recordCompletedGame(0, opponentEloRef.current, 'online');
+              } else if (modeRef.current === 'bot') {
+                await recordCompletedGame(0, selectedBotRef.current.elo, 'bot');
+              }
+            } else if (screenRef.current === 'searching') {
+              socket.emit('cancelRandom');
+            }
+
+            const reasonMsg = updated.ban_reason || 'Violation of ChessArena rules';
+            await supabase.auth.signOut();
+            setUser(null);
+            userRef.current = null;
+            setScreen('lobby');
+            setAuthModalTab('login');
+            setBanLogoutPopup(reasonMsg);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(banChannel);
     };
   }, [user?.id]);
 
@@ -1505,6 +1549,26 @@ export default function App() {
         </div>
       </header>
 
+            {banLogoutPopup && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 99, padding: 16 }}>
+          <div style={{ background: '#262522', border: '2px solid #ca3431', borderRadius: 12, padding: 24, maxWidth: 420, width: '100%', textAlign: 'center', color: '#fff', boxShadow: '0 20px 50px rgba(0,0,0,0.8)' }}>
+            <div style={{ fontSize: 42, marginBottom: 8 }}>🔨</div>
+            <h2 style={{ margin: '0 0 8px', fontSize: 20, fontWeight: 900, color: '#ff6b6b' }}>Session Ended — Please Log Back In</h2>
+            <p style={{ margin: '0 0 12px', fontSize: 13, color: '#dcdad5', lineHeight: 1.45 }}>
+              Your account was suspended by ChessArena Staff. Any active match was automatically resigned.
+            </p>
+            <div style={{ background: '#1f1e1b', border: '1px solid #383632', borderRadius: 8, padding: '8px 12px', fontSize: 12, color: '#f7c631', fontWeight: 700, marginBottom: 16 }}>
+              Reason: {banLogoutPopup}
+            </div>
+            <button
+              onClick={() => { setBanLogoutPopup(null); setAuthModalTab('login'); }}
+              style={{ width: '100%', padding: '11px 16px', background: '#ca3431', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 900, fontSize: 14, cursor: 'pointer' }}
+            >
+              Please Log Back In
+            </button>
+          </div>
+        </div>
+      )}
       {authModalTab && !user && <AuthModal initialTab={authModalTab} onClose={() => { if (userRef.current) setAuthModalTab(null); }} />}
       {showPuzzles && <PuzzlesModal themeKey={themeKey} soundOn={soundOn} onClose={() => setShowPuzzles(false)} />}
       {showStaffPanel && isStaff && <StaffModal user={user} profile={profile} onClose={() => setShowStaffPanel(false)} />}
