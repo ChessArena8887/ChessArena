@@ -1,4 +1,3 @@
-$specCode = @'
 import { useEffect } from 'react';
 
 export default function SpectateModal({ socket, liveGames, onWatchGame, onClose }) {
@@ -61,5 +60,3 @@ export default function SpectateModal({ socket, liveGames, onWatchGame, onClose 
     </div>
   );
 }
-'@
-[System.IO.File]::WriteAllText("$PWD\client\src\SpectateModal.jsx", $specCode, (New-Object System.Text.UTF8Encoding $false))
