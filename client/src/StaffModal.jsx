@@ -316,7 +316,7 @@ export default function StaffModal({ user, profile, onClose }) {
               <div key={b.id} style={{ background: '#302e2b', border: '1px solid #45423d', borderRadius: 8, padding: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
                 <div>
                   <div style={{ fontWeight: 800, fontSize: 14 }}>{b.username} {b.unappealable_ban && <span style={{ color: '#ff6b6b', fontSize: 11 }}>(PERMANENT)</span>}</div>
-                  <div style={{ fontSize: 12, color: '#bab8b2' }}>Reason: {b.ban_reason || 'Rule violation'} {b.ban_expires_at ? • Expires:  : ''}</div>
+                  <div style={{ fontSize: 12, color: '#bab8b2' }}>Reason: {b.ban_reason || 'Rule violation'} {b.ban_expires_at ? ' • Expires: ' + new Date(b.ban_expires_at).toLocaleString() : ''}</div>
                 </div>
                 <button onClick={() => handleUnban(b)} style={{ background: '#81b64c', color: '#fff', border: 'none', borderRadius: 6, padding: '7px 12px', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>Unban Account</button>
               </div>
