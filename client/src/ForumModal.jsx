@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from './supabase';
+import { checkAndFilterCommunityText } from './chatFilter';
 
 const TOPICS = [
   { id: 'Help & Advice', label: '❓ Help & Advice', color: '#60a5fa', bg: 'rgba(59, 130, 246, 0.16)' },
@@ -86,10 +87,10 @@ export default function ForumModal({ user, profile, onSelectPlayer, onClose }) {
     if (!user || submitting) return;
     setErrorMsg('');
 
-    const titleCheck = sanitizeForumText(title, 100);
+    const titleCheck = await checkAndFilterCommunityText({ rawText: title, maxLen: 100, user, username: displayName, sourceLabel: 'Chess Forum' });
     if (!titleCheck.ok) { setErrorMsg(titleCheck.reason); return; }
 
-    const bodyCheck = sanitizeForumText(body, 1500);
+    const bodyCheck = await checkAndFilterCommunityText({ rawText: body, maxLen: 1500, user, username: displayName, sourceLabel: 'Chess Forum' });
     if (!bodyCheck.ok) { setErrorMsg(bodyCheck.reason); return; }
 
     setSubmitting(true);
@@ -126,7 +127,7 @@ export default function ForumModal({ user, profile, onSelectPlayer, onClose }) {
     if (!user || !activeThread || submitting) return;
     setErrorMsg('');
 
-    const replyCheck = sanitizeForumText(replyInput, 1000);
+    const replyCheck = await checkAndFilterCommunityText({ rawText: replyInput, maxLen: 1000, user, username: displayName, sourceLabel: 'Forum Thread: ' + activeThread.title });
     if (!replyCheck.ok) { setErrorMsg(replyCheck.reason); return; }
 
     setSubmitting(true);

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from './supabase';
+import { checkAndFilterCommunityText } from './chatFilter';
 
 const CLUB_ICONS = ['♟️', '♞', '👑', '🔥', '⚡', '🏆', '🛡️', '🎯', '🦁', '🐉'];
 // Add any specific restricted words or phrases you want to block into this list
@@ -132,9 +133,11 @@ export default function ClubsModal({ user, profile, initialView = 'browse', onSe
   const handleCreateClub = async (e) => {
     e.preventDefault();
     if (!user || creating) return;
-    const cleanName = name.trim().slice(0, 36);
+    const nameCheck = await checkAndFilterCommunityText({ rawText: name, maxLen: 36, user, username: displayName, sourceLabel: 'Club Creation' }); if (!nameCheck.ok) { alert(nameCheck.reason); return; }
+    const descCheck = await checkAndFilterCommunityText({ rawText: description || ('Welcome to ' + nameCheck.text + '!'), maxLen: 140, user, username: displayName, sourceLabel: 'Club Creation' }); if (!descCheck.ok) { alert(descCheck.reason); return; }
+    const cleanName = nameCheck.text;
     const cleanTag = tag.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5) || 'CLUB';
-    const cleanDesc = description.trim().slice(0, 140);
+    const cleanDesc = descCheck.text;
     if (!cleanName) return;
 
     setCreating(true);
@@ -206,7 +209,7 @@ export default function ClubsModal({ user, profile, initialView = 'browse', onSe
     if (!user || !activeClub) return;
     setFilterError('');
 
-    const check = sanitizePost(postInput);
+    const check = await checkAndFilterCommunityText({ rawText: postInput, maxLen: 240, user, username: displayName, sourceLabel: 'Club: ' + activeClub.name });
     if (!check.ok) {
       setFilterError(check.reason);
       return;
