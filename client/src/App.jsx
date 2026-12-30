@@ -1398,6 +1398,7 @@ export default function App() {
       {showAppealModal && user && <AppealModal user={user} profile={profile} onClose={() => setShowAppealModal(false)} />}
       {showReportModal && user && <ReportModal user={user} profile={profile} initialTarget={reportInitialTarget} onClose={() => setShowReportModal(false)} />}
       {showSupportChat && <SupportChatModal user={user} profile={profile} onClose={() => setShowSupportChat(false)} />}
+      {showSpectateModal && <SpectateModal socket={socket} liveGames={liveGames} onWatchGame={(rId) => socket.emit('spectateRoom', { roomId: rId })} onClose={() => setShowSpectateModal(false)} />}
       {showLeaderboard && <LeaderboardModal currentUser={user} onSelectPlayer={(p) => { setShowLeaderboard(false); setViewedPlayer({ targetUserId: p.id, fallbackProfile: p }); }} onClose={() => setShowLeaderboard(false)} />}
       {viewedPlayer && (
         <PlayerProfileModal
